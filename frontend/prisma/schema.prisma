@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum user_role {
+  traveler
+  admin
+}
+
+enum booking_status {
+  pending
+  approved
+  paid
+  cancelled
+}
+
+enum ledger_tx_type {
+  booking_pending
+  booking_confirmed
+  booking_cancelled
+  giftcard_redeem
+  admin_adjustment
+}
+
+enum order_status {
+  processing
+  delivered
+  failed
+}
+
+model profiles {
+  id                    String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email                 String            @unique @db.VarChar(255)
+  full_name             String            @db.VarChar(150)
+  role                  user_role         @default(traveler)
+  country_code          String            @default("US") @db.VarChar(2)
+  preferred_locale      String            @default("en-US") @db.VarChar(10)
+  preferred_currency    String            @default("USD") @db.VarChar(3)
+  terms_accepted_at     DateTime          @default(now()) @db.Timestamptz(6)
+  terms_version         String            @default("v1.0") @db.VarChar(20)
+  registration_ip_hash  String?           @db.VarChar(64)
+  marketing_opt_in      Boolean           @default(false)
+  marketing_opt_in_at   DateTime?         @db.Timestamptz(6)
+  pending_balance_usd   Decimal           @default(0.00) @db.Decimal(10, 2)
+  available_balance_usd Decimal           @default(0.00) @db.Decimal(10, 2)
+  created_at            DateTime          @default(now()) @db.Timestamptz(6)
+  affiliate_clicks      affiliate_clicks[]
+  hotel_bookings        hotel_bookings[]
+  wallet_ledger         wallet_ledger[]
+  giftcard_orders       giftcard_orders[]
+}
+
+model ota_providers {
+  id                   Int                @id @default(autoincrement())
+  code                 String             @unique @db.VarChar(50)
+  name                 String             @db.VarChar(100)
+  tp_campaign_id       String?            @db.VarChar(50)
+  tp_marker_id         String?            @db.VarChar(50)
+  tp_program_id        String?            @db.VarChar(50)
+  tp_trs_id            String?            @db.VarChar(50)
+  deeplink_template    String
+  base_commission_rate Decimal            @default(0.0500) @db.Decimal(5, 4)
+  is_active            Boolean            @default(true)
+  affiliate_clicks     affiliate_clicks[]
+}
+
+model hotels_directory {
+  id               String             @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  external_osm_id  String?            @unique @db.VarChar(100)
+  name             String             @db.VarChar(255)
+  city             String             @db.VarChar(120)
+  country_code     String             @db.VarChar(2)
+  stars            Int?
+  rating           Decimal?           @db.Decimal(3, 1)
+  base_nightly_usd Decimal            @db.Decimal(10, 2)
+  image_url        String
+  is_featured      Boolean            @default(false)
+  affiliate_clicks affiliate_clicks[]
+}
+
+model exchange_rates {
+  currency_code String   @id @db.VarChar(3)
+  rate_from_usd Decimal  @db.Decimal(14, 6)
+  symbol        String   @db.VarChar(10)
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model affiliate_clicks {
+  id                   String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user_id              String            @db.Uuid
+  ota_id               Int
+  hotel_id             String?           @db.Uuid
+  hotel_name           String            @db.VarChar(255)
+  check_in             DateTime          @db.Date
+  check_out            DateTime          @db.Date
+  adults_count         Int               @default(2)
+  children_count       Int               @default(0)
+  rooms_count          Int               @default(1)
+  quoted_price_usd     Decimal           @db.Decimal(10, 2)
+  display_currency     String            @db.VarChar(3)
+  estimated_reward_usd Decimal           @db.Decimal(10, 2)
+  clicked_at           DateTime          @default(now()) @db.Timestamptz(6)
+  profiles             profiles          @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  ota_providers        ota_providers     @relation(fields: [ota_id], references: [id])
+  hotels_directory     hotels_directory? @relation(fields: [hotel_id], references: [id])
+  hotel_bookings       hotel_bookings[]
+
+  @@index([user_id], map: "idx_affiliate_clicks_user_id")
+}
+
+model hotel_bookings {
+  id                   String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  click_id             String?           @db.Uuid
+  user_id              String            @db.Uuid
+  external_booking_ref String            @unique @db.VarChar(150)
+  booking_amount_usd   Decimal           @db.Decimal(10, 2)
+  gross_commission_usd Decimal           @db.Decimal(10, 2)
+  user_reward_usd      Decimal           @db.Decimal(10, 2)
+  cloud_fund_usd       Decimal           @db.Decimal(10, 2)
+  net_profit_usd       Decimal           @db.Decimal(10, 2)
+  status               booking_status    @default(pending)
+  checkout_date        DateTime          @db.Date
+  synced_at            DateTime          @default(now()) @db.Timestamptz(6)
+  affiliate_clicks     affiliate_clicks? @relation(fields: [click_id], references: [id])
+  profiles             profiles          @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "idx_hotel_bookings_user_id")
+}
+
+model wallet_ledger {
+  id                String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user_id           String         @db.Uuid
+  transaction_type  ledger_tx_type
+  reference_id      String?        @db.Uuid
+  amount_usd        Decimal        @db.Decimal(10, 2)
+  balance_after_usd Decimal        @db.Decimal(10, 2)
+  description_i18n  Json
+  created_at        DateTime       @default(now()) @db.Timestamptz(6)
+  profiles          profiles       @relation(fields: [user_id], references: [id])
+
+  @@index([user_id, created_at(sort: Desc)], map: "idx_wallet_ledger_user_created")
+}
+
+model giftcard_catalog {
+  id                     String            @id @db.VarChar(120)
+  brand_name             String            @db.VarChar(120)
+  category_group         String            @default("hotels_travel") @db.VarChar(60)
+  country_code           String            @default("US") @db.VarChar(2)
+  currency               String            @default("USD") @db.VarChar(3)
+  available_denominations Json
+  wholesale_discount_pct Decimal           @default(0.00) @db.Decimal(5, 2)
+  instructions_i18n      Json?
+  image_url              String?
+  is_active              Boolean           @default(true)
+  updated_at             DateTime          @default(now()) @db.Timestamptz(6)
+  giftcard_orders        giftcard_orders[]
+
+  @@index([category_group, country_code, is_active], map: "idx_giftcard_catalog_cat_country")
+}
+
+model giftcard_orders {
+  id                   String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user_id              String           @db.Uuid
+  product_id           String           @db.VarChar(120)
+  bitrefill_invoice_id String?          @unique @db.VarChar(150)
+  face_value_usd       Decimal          @db.Decimal(10, 2)
+  wholesale_cost_usd   Decimal          @db.Decimal(10, 2)
+  recipient_email      String           @db.VarChar(255)
+  user_locale          String           @db.VarChar(10)
+  redemption_code      String?
+  redemption_pin       String?          @db.VarChar(100)
+  redemption_url       String?
+  status               order_status     @default(processing)
+  created_at           DateTime         @default(now()) @db.Timestamptz(6)
+  profiles             profiles         @relation(fields: [user_id], references: [id])
+  giftcard_catalog     giftcard_catalog @relation(fields: [product_id], references: [id])
+
+  @@index([user_id, status], map: "idx_giftcard_orders_user_status")
+}
+
+model search_cache {
+  cache_key        String   @id @db.VarChar(255)
+  response_payload Json
+  expires_at       DateTime @db.Timestamptz(6)
+}
+
+model system_settings {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  description String?
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+}

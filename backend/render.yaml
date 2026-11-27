@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: bookback-api
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: TRAVELPAYOUTS_API_TOKEN
+        sync: false
+      - key: TRAVELPAYOUTS_MARKER
+        value: "740868"
+      - key: TRAVELPAYOUTS_TRS
+        value: "540934"
+      - key: BITREFILL_API_TOKEN
+        sync: false
+      - key: BITREFILL_ENV
+        value: sandbox
+      - key: FRONTEND_ORIGIN
+        sync: false

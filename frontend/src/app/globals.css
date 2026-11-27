@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bb-navy: #0F172A;
+  --bb-navy-hover: #1E293B;
+  --bb-surface: #FFFFFF;
+  --bb-subsurface: #F8FAFC;
+  --bb-gold: #F59E0B;
+  --bb-gold-hover: #D97706;
+  --bb-gold-tint: #FEF3C7;
+  --bb-gold-dark: #B45309;
+  --bb-border: #E2E8F0;
+  --bb-border-strong: #CBD5E1;
+  --bb-muted: #475569;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #FFFFFF;
+  color: #0F172A;
+  font-family: var(--font-inter), sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums-mono {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
