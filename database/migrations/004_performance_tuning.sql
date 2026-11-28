@@ -5,6 +5,10 @@ DROP POLICY IF EXISTS "Users read own profile" ON profiles;
 CREATE POLICY "Users read own profile" ON profiles
     FOR SELECT USING ((SELECT auth.uid()) = id);
 
+DROP POLICY IF EXISTS "Users insert own profile" ON profiles;
+CREATE POLICY "Users insert own profile" ON profiles
+    FOR INSERT WITH CHECK ((SELECT auth.uid()) = id);
+
 DROP POLICY IF EXISTS "Users update own profile" ON profiles;
 CREATE POLICY "Users update own profile" ON profiles
     FOR UPDATE USING ((SELECT auth.uid()) = id)

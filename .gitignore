@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+client_secret*.json
 
 # Node / Next.js / Cloudflare Pages
 node_modules/

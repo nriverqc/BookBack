@@ -210,6 +210,43 @@ export default function BookBackHomePage() {
         const pendingMarketing =
           window.localStorage.getItem("bookback_pending_marketing_opt_in") === "true";
 
+        // Immediate UI profile state from verified Google session
+        setUserProfile((prev) => ({
+          id: user.id,
+          email: user.email!,
+          full_name: fullName,
+          country_code: prev?.country_code ?? "CO",
+          preferred_locale: savedLocale || "es-CO",
+          preferred_currency: savedCurrency || "USD",
+          marketing_opt_in: pendingMarketing || (prev?.marketing_opt_in ?? false),
+          pending_balance_usd: prev?.pending_balance_usd ?? 0,
+          available_balance_usd: prev?.available_balance_usd ?? 0,
+          terms_version: "v1.0",
+        }));
+
+        // Sync directly with Supabase RLS table (and backend API if available)
+        try {
+          const { data: dbProfile } = await supabase
+            .from("profiles")
+            .select(
+              "id, email, full_name, country_code, preferred_locale, preferred_currency, marketing_opt_in, pending_balance_usd, available_balance_usd, terms_version"
+            )
+            .eq("id", user.id)
+            .maybeSingle();
+
+          if (dbProfile) {
+            setUserProfile({
+              ...dbProfile,
+              preferred_locale: (dbProfile.preferred_locale as LocaleCode) || "es-CO",
+              preferred_currency: (dbProfile.preferred_currency as CurrencyCode) || "USD",
+              pending_balance_usd: Number(dbProfile.pending_balance_usd ?? 0),
+              available_balance_usd: Number(dbProfile.available_balance_usd ?? 0),
+            });
+          }
+        } catch {
+          // Non-fatal if profile row is still propagating
+        }
+
         await fetch("/api/profile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -217,7 +254,7 @@ export default function BookBackHomePage() {
             id: user.id,
             email: user.email,
             fullName,
-            countryCode: "US",
+            countryCode: "CO",
             preferredLocale: savedLocale || "es-CO",
             preferredCurrency: savedCurrency || "USD",
             termsAccepted: true,
