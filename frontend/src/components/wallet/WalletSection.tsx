@@ -36,6 +36,7 @@ interface WalletSectionProps {
   onConfirmCheckout: () => Promise<void>;
   onSyncTravelpayouts: () => Promise<string>;
   onRequireAuth: () => void;
+  onGoToGiftCards: () => void;
 }
 
 export function WalletSection({
@@ -49,6 +50,7 @@ export function WalletSection({
   onConfirmCheckout,
   onSyncTravelpayouts,
   onRequireAuth,
+  onGoToGiftCards,
 }: WalletSectionProps) {
   const [showPopover, setShowPopover] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -99,13 +101,14 @@ export function WalletSection({
                 </div>
               )}
             </div>
-            <a
-              href="#giftcards"
+            <button
+              type="button"
+              onClick={onGoToGiftCards}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] text-xs font-bold transition-colors"
             >
               <Gift size={15} strokeWidth={1.75} />
               <span>{dict.wallet.redeemCta}</span>
-            </a>
+            </button>
           </div>
           <p className="text-xs text-slate-300">{dict.wallet.availableNote}</p>
         </div>

@@ -37,6 +37,7 @@ interface ProfileModalProps {
     termsAccepted: boolean;
   }) => Promise<void>;
   onSelectMarket: (locale: LocaleCode, currency: CurrencyCode, countryCode: string) => void;
+  onNavigate: (section: "hotels" | "giftcards" | "wallet" | "how-it-works") => void;
   onSignOut: () => void;
 }
 
@@ -49,6 +50,7 @@ export function ProfileModal({
   onClose,
   onSaveProfile,
   onSelectMarket,
+  onNavigate,
   onSignOut,
 }: ProfileModalProps) {
   const [fullName, setFullName] = useState(userProfile?.full_name || "");
@@ -162,22 +164,28 @@ export function ProfileModal({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <a
-                href="#wallet"
-                onClick={onClose}
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate("wallet");
+                  onClose();
+                }}
                 className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
               >
                 <Wallet size={15} strokeWidth={1.75} />
                 <span>{dict.profile.quickWallet}</span>
-              </a>
-              <a
-                href="#giftcards"
-                onClick={onClose}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate("giftcards");
+                  onClose();
+                }}
                 className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#F59E0B] text-[#0F172A] text-xs font-bold"
               >
                 <Gift size={15} strokeWidth={1.75} />
                 <span>{dict.profile.quickGiftcards}</span>
-              </a>
+              </button>
             </div>
           </div>
         ) : (

@@ -4,19 +4,42 @@ import React from "react";
 import { ShieldCheck } from "lucide-react";
 import { BookBackLogo } from "@/components/brand/BookBackLogo";
 import type { Dictionary } from "@/i18n/dictionaries";
+import type { ActiveSection } from "@/components/layout/Navbar";
 
 interface FooterProps {
   dict: Dictionary;
+  onNavigate: (section: ActiveSection) => void;
   onOpenLegal: (section: "terms" | "privacy" | "affiliate") => void;
 }
 
-export function Footer({ dict, onOpenLegal }: FooterProps) {
+export function Footer({ dict, onNavigate, onOpenLegal }: FooterProps) {
   return (
-    <footer className="bg-[#0F172A] text-slate-300 border-t border-[#1E293B] mt-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+    <footer className="bg-[#0F172A] text-slate-300 border-t border-[#1E293B] mt-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <BookBackLogo variant="inverse" size="sm" />
           <div className="flex flex-wrap items-center gap-5 text-[13px]">
+            <button
+              type="button"
+              onClick={() => onNavigate("hotels")}
+              className="hover:text-[#F59E0B] transition-colors"
+            >
+              {dict.nav.hotels}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("giftcards")}
+              className="hover:text-[#F59E0B] transition-colors"
+            >
+              {dict.nav.giftcards}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("wallet")}
+              className="hover:text-[#F59E0B] transition-colors"
+            >
+              {dict.nav.wallet}
+            </button>
             <button
               type="button"
               onClick={() => onOpenLegal("terms")}

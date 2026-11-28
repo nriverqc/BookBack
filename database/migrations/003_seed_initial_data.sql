@@ -19,7 +19,7 @@ INSERT INTO ota_providers (
     '740868',
     '4110',
     '540934',
-    'https://tp.media/r?campaign_id=137&marker=740868&p=4110&sub_id=BookBack&trs=540934&u=https%3A%2F%2Fklook.com',
+    'https://klook.tpo.mx/PJ3EEgBs',
     0.0500,
     TRUE
 ),

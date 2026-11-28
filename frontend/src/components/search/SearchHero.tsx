@@ -276,7 +276,7 @@ export function SearchHero({
             <div className="flex items-center gap-2 text-xs text-[#475569]">
               <span className="inline-block w-2 h-2 rounded-full bg-[#F59E0B]" />
               <span>
-                Klook Travelpayouts Active (`marker=740868`, `p=4110`) • Zero Hotellook
+                Klook Official Partner Active • Multi-OTA Comparator • Zero Hotellook
               </span>
             </div>
             <button

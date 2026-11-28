@@ -8,6 +8,7 @@ from ..config import settings
 from ..models import GroupRecommendation, HotelCardResult, OTAOffer
 from .finance_engine import estimate_user_reward_usd
 
+OFFICIAL_KLOOK_SHORT = "https://klook.tpo.mx/PJ3EEgBs"
 OFFICIAL_KLOOK_BASE = (
     "https://tp.media/r?campaign_id=137&marker=740868&p=4110"
     "&sub_id=BookBack&trs=540934&u=https%3A%2F%2Fklook.com"
@@ -46,14 +47,16 @@ def build_klook_official_deeplink(
     sub_id_suffix: Optional[str] = None,
 ) -> str:
     """
-    Preserves official Travelpayouts parameters:
-    campaign_id=137, marker=740868, p=4110, trs=540934, plus dynamic sub_id tracing.
+    Uses verified Klook Travelpayouts short link (https://klook.tpo.mx/PJ3EEgBs)
+    preserving sub_id reconciliation tracking for 35% real-profit rewards.
     """
     safe_adults = min(max(adults, 1), 30)
     safe_rooms = min(max(rooms, 1), 12)
+    sub_id = f"BookBack_{sub_id_suffix}" if sub_id_suffix else "BookBack"
     target_query = urlencode(
         {
-            "query": f"{hotel_name} {city}".strip(),
+            "sub_id": sub_id,
+            "q": f"{hotel_name} {city}".strip(),
             "checkin": check_in.isoformat(),
             "checkout": check_out.isoformat(),
             "adults": safe_adults,
@@ -61,18 +64,7 @@ def build_klook_official_deeplink(
             "rooms": safe_rooms,
         }
     )
-    destination_url = f"https://www.klook.com/hotels/search/?{target_query}"
-    sub_id = f"BookBack_{sub_id_suffix}" if sub_id_suffix else "BookBack"
-
-    return (
-        f"https://tp.media/r?"
-        f"campaign_id={settings.travelpayouts_klook_campaign_id}"
-        f"&marker={settings.travelpayouts_marker}"
-        f"&p={settings.travelpayouts_klook_program_id}"
-        f"&sub_id={quote(sub_id, safe='')}"
-        f"&trs={settings.travelpayouts_trs}"
-        f"&u={quote(destination_url, safe='')}"
-    )
+    return f"{OFFICIAL_KLOOK_SHORT}?{target_query}"
 
 
 class IHotelProvider(ABC):

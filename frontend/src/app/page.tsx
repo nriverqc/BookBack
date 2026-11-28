@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
-import { Search, ShieldCheck, Gift, X } from "lucide-react";
+import { Gift, ArrowRight, Wallet, X } from "lucide-react";
 
 import {
   DICTIONARIES,
@@ -14,8 +14,13 @@ import {
   type CurrencyCode,
   type ExchangeRateMap,
 } from "@/lib/finance";
+import {
+  INITIAL_GIFTCARDS,
+  INITIAL_HOTELS,
+  INITIAL_OTAS,
+} from "@/lib/catalog-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { Navbar } from "@/components/layout/Navbar";
+import { Navbar, type ActiveSection } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import {
   SearchHero,
@@ -36,6 +41,7 @@ import {
   type GiftcardOrderRecord,
   type GiftcardProduct,
 } from "@/components/giftcards/GiftCardStore";
+import { HowItWorksSection } from "@/components/howitworks/HowItWorksSection";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import {
   SocialProofToast,
@@ -64,21 +70,23 @@ function getDefaultDates() {
 export default function BookBackHomePage() {
   const defaultDates = getDefaultDates();
 
+  const [activeSection, setActiveSection] = useState<ActiveSection>("hotels");
   const [locale, setLocale] = useState<LocaleCode>("es-CO");
   const [currency, setCurrency] = useState<CurrencyCode>("USD");
   const [rates, setRates] = useState<ExchangeRateMap>(DEFAULT_EXCHANGE_RATES);
-  const [hotels, setHotels] = useState<HotelRecord[]>([]);
-  const [otas, setOtas] = useState<OtaRecord[]>([]);
-  const [giftcards, setGiftcards] = useState<GiftcardProduct[]>([]);
+  // Pre-populated with curated global catalog so hotels & gift cards render immediately (0ms + SEO)
+  const [hotels, setHotels] = useState<HotelRecord[]>(INITIAL_HOTELS);
+  const [otas, setOtas] = useState<OtaRecord[]>(INITIAL_OTAS);
+  const [giftcards, setGiftcards] =
+    useState<GiftcardProduct[]>(INITIAL_GIFTCARDS);
   const [socialProof, setSocialProof] = useState<SocialProofEvent[]>([]);
   const [userProfile, setUserProfile] = useState<UserProfileState | null>(null);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [orders, setOrders] = useState<GiftcardOrderRecord[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
   const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
-  const [legalModal, setLegalModal] = useState<"terms" | "privacy" | "affiliate" | null>(
-    null
-  );
+  const [legalModal, setLegalModal] = useState<
+    "terms" | "privacy" | "affiliate" | null
+  >(null);
 
   const [searchParams, setSearchParams] = useState<SearchParamsState>({
     destination: "",
@@ -103,6 +111,32 @@ export default function BookBackHomePage() {
 
   const dict = DICTIONARIES[locale] ?? DICTIONARIES["en-US"];
 
+  const handleNavigate = useCallback((section: ActiveSection) => {
+    setActiveSection(section);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${section}`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  // Support deep links like #giftcards, #wallet, #how-it-works
+  useEffect(() => {
+    const syncFromHash = () => {
+      const hash = window.location.hash.replace("#", "") as ActiveSection;
+      if (
+        hash === "hotels" ||
+        hash === "giftcards" ||
+        hash === "wallet" ||
+        hash === "how-it-works"
+      ) {
+        setActiveSection(hash);
+      }
+    };
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, []);
+
   const loadBootstrap = useCallback(
     async (identity?: { userId?: string; email?: string }) => {
       try {
@@ -116,16 +150,21 @@ export default function BookBackHomePage() {
         if (!res.ok) return;
         const data = await res.json();
 
-        setHotels(data.hotels ?? []);
-        setOtas(data.otas ?? []);
+        if (Array.isArray(data.hotels) && data.hotels.length > 0) {
+          setHotels(data.hotels);
+        }
+        if (Array.isArray(data.otas) && data.otas.length > 0) {
+          setOtas(data.otas);
+        }
         if (data.rates) setRates(data.rates);
-        setGiftcards(data.giftcards ?? []);
+        if (Array.isArray(data.giftcards) && data.giftcards.length > 0) {
+          setGiftcards(data.giftcards);
+        }
         setSocialProof(data.socialProof ?? []);
         if (data.profile) setUserProfile(data.profile);
         setLedger(data.ledger ?? []);
         setOrders(data.orders ?? []);
 
-        // Auto-detect market from CF-IPCountry when first loading without saved preference
         if (!identity?.userId && !identity?.email && data.detectedCountry) {
           const matched = GLOBAL_MARKETS.find(
             (m) => m.countryCode === String(data.detectedCountry).toUpperCase()
@@ -135,8 +174,8 @@ export default function BookBackHomePage() {
             setCurrency(matched.currency);
           }
         }
-      } finally {
-        setLoading(false);
+      } catch {
+        // Preloaded catalog stays active if API is momentarily unreachable
       }
     },
     []
@@ -144,9 +183,14 @@ export default function BookBackHomePage() {
 
   useEffect(() => {
     const savedId = window.localStorage.getItem("bookback_user_id") || undefined;
-    const savedEmail = window.localStorage.getItem("bookback_user_email") || undefined;
-    const savedLocale = window.localStorage.getItem("bookback_locale") as LocaleCode | null;
-    const savedCurrency = window.localStorage.getItem("bookback_currency") as CurrencyCode | null;
+    const savedEmail =
+      window.localStorage.getItem("bookback_user_email") || undefined;
+    const savedLocale = window.localStorage.getItem(
+      "bookback_locale"
+    ) as LocaleCode | null;
+    const savedCurrency = window.localStorage.getItem(
+      "bookback_currency"
+    ) as CurrencyCode | null;
 
     if (savedLocale && DICTIONARIES[savedLocale]) setLocale(savedLocale);
     if (savedCurrency) setCurrency(savedCurrency);
@@ -261,7 +305,7 @@ export default function BookBackHomePage() {
         });
       }
     } catch {
-      // Fallback URL already set in modal
+      // Fallback URL already set
     }
   };
 
@@ -334,125 +378,124 @@ export default function BookBackHomePage() {
           locale={locale}
           currency={currency}
           rates={rates}
+          activeSection={activeSection}
+          onNavigate={handleNavigate}
           onSelectMarket={handleSelectMarket}
           userProfile={userProfile}
           onOpenProfileModal={() => setProfileModalOpen(true)}
         />
 
         <main className="flex-1">
-          <SearchHero
-            dict={dict}
-            searchParams={searchParams}
-            onChangeSearch={setSearchParams}
-            onSubmitSearch={() => {
-              document
-                .getElementById("showcase")
-                ?.scrollIntoView({ behavior: "smooth" });
-            }}
-          />
+          {/* DEDICATED VIEW 1: HOTELS & MULTI-OTA COMPARATOR */}
+          {activeSection === "hotels" && (
+            <>
+              <SearchHero
+                dict={dict}
+                searchParams={searchParams}
+                onChangeSearch={setSearchParams}
+                onSubmitSearch={() => {
+                  document
+                    .getElementById("showcase")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }}
+              />
 
-          {/* Skeleton Loader while initial bootstrap loads (Nielsen #1) */}
-          {loading ? (
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[1, 2, 3, 4].map((idx) => (
-                <div
-                  key={idx}
-                  className="h-80 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] animate-pulse"
-                />
-              ))}
-            </section>
-          ) : (
-            <HotelShowcaseGrid
+              <HotelShowcaseGrid
+                dict={dict}
+                locale={locale}
+                currency={currency}
+                rates={rates}
+                hotels={hotels}
+                otas={otas}
+                searchParams={searchParams}
+                onClearDestination={() =>
+                  setSearchParams((prev) => ({ ...prev, destination: "" }))
+                }
+                onBookOffer={handleBookOffer}
+              />
+
+              {/* Clean Cross-Section Callout Banner to Gift Cards & Wallet */}
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+                <div className="rounded-2xl bg-[#0F172A] text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-card">
+                  <div className="space-y-1.5 max-w-2xl">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F59E0B] uppercase tracking-wide">
+                      <Gift size={14} strokeWidth={1.75} />
+                      <span>Bitrefill Gift Cards • USD Ledger</span>
+                    </div>
+                    <h2 className="font-display font-bold text-xl sm:text-2xl">
+                      {dict.giftcards.title}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-300">
+                      {dict.giftcards.subtitle}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleNavigate("giftcards")}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] text-xs font-bold transition-colors"
+                    >
+                      <Gift size={15} strokeWidth={1.75} />
+                      <span>{dict.nav.giftcards}</span>
+                      <ArrowRight size={14} strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNavigate("wallet")}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1E293B] hover:bg-slate-800 border border-slate-700 text-white text-xs font-semibold transition-colors"
+                    >
+                      <Wallet size={15} strokeWidth={1.75} />
+                      <span>{dict.nav.wallet}</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* DEDICATED VIEW 2: GIFT CARDS STORE */}
+          {activeSection === "giftcards" && (
+            <GiftCardStore
               dict={dict}
               locale={locale}
               currency={currency}
               rates={rates}
-              hotels={hotels}
-              otas={otas}
-              searchParams={searchParams}
-              onClearDestination={() =>
-                setSearchParams((prev) => ({ ...prev, destination: "" }))
-              }
-              onBookOffer={handleBookOffer}
+              products={giftcards}
+              orders={orders}
+              userProfile={userProfile}
+              onRedeem={handleRedeemGiftcard}
+              onRequireAuth={() => setProfileModalOpen(true)}
             />
           )}
 
-          {/* Contextual 3-Step Visual Guide (Nielsen #10) */}
-          <section
-            id="how-it-works"
-            className="bg-[#F8FAFC] border-y border-[#E2E8F0] py-12"
-          >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-              <h2 className="font-display font-bold text-2xl text-[#0F172A] tracking-[-0.01em]">
-                {dict.stepsGuide.title}
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="rounded-xl bg-white border border-[#E2E8F0] p-6 space-y-2 shadow-card">
-                  <div className="w-10 h-10 rounded-lg bg-[#0F172A] text-white flex items-center justify-center">
-                    <Search size={20} strokeWidth={1.75} />
-                  </div>
-                  <h3 className="font-display font-bold text-base text-[#0F172A]">
-                    {dict.stepsGuide.step1Title}
-                  </h3>
-                  <p className="text-xs text-[#475569] leading-relaxed">
-                    {dict.stepsGuide.step1Desc}
-                  </p>
-                </div>
+          {/* DEDICATED VIEW 3: MY WALLET (65/35 USD LEDGER) */}
+          {activeSection === "wallet" && (
+            <WalletSection
+              dict={dict}
+              locale={locale}
+              currency={currency}
+              rates={rates}
+              userProfile={userProfile}
+              ledger={ledger}
+              onSimulateBooking={handleSimulateBooking}
+              onConfirmCheckout={handleConfirmCheckout}
+              onSyncTravelpayouts={handleSyncTravelpayouts}
+              onRequireAuth={() => setProfileModalOpen(true)}
+              onGoToGiftCards={() => handleNavigate("giftcards")}
+            />
+          )}
 
-                <div className="rounded-xl bg-white border border-[#E2E8F0] p-6 space-y-2 shadow-card">
-                  <div className="w-10 h-10 rounded-lg bg-[#0F172A] text-[#F59E0B] flex items-center justify-center">
-                    <ShieldCheck size={20} strokeWidth={1.75} />
-                  </div>
-                  <h3 className="font-display font-bold text-base text-[#0F172A]">
-                    {dict.stepsGuide.step2Title}
-                  </h3>
-                  <p className="text-xs text-[#475569] leading-relaxed">
-                    {dict.stepsGuide.step2Desc}
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-white border border-[#E2E8F0] p-6 space-y-2 shadow-card">
-                  <div className="w-10 h-10 rounded-lg bg-[#F59E0B] text-[#0F172A] flex items-center justify-center">
-                    <Gift size={20} strokeWidth={1.75} />
-                  </div>
-                  <h3 className="font-display font-bold text-base text-[#0F172A]">
-                    {dict.stepsGuide.step3Title}
-                  </h3>
-                  <p className="text-xs text-[#475569] leading-relaxed">
-                    {dict.stepsGuide.step3Desc}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <WalletSection
-            dict={dict}
-            locale={locale}
-            currency={currency}
-            rates={rates}
-            userProfile={userProfile}
-            ledger={ledger}
-            onSimulateBooking={handleSimulateBooking}
-            onConfirmCheckout={handleConfirmCheckout}
-            onSyncTravelpayouts={handleSyncTravelpayouts}
-            onRequireAuth={() => setProfileModalOpen(true)}
-          />
-
-          <GiftCardStore
-            dict={dict}
-            locale={locale}
-            currency={currency}
-            rates={rates}
-            products={giftcards}
-            orders={orders}
-            userProfile={userProfile}
-            onRedeem={handleRedeemGiftcard}
-            onRequireAuth={() => setProfileModalOpen(true)}
-          />
+          {/* DEDICATED VIEW 4: HOW IT WORKS & 65/35 TRANSPARENCY */}
+          {activeSection === "how-it-works" && (
+            <HowItWorksSection dict={dict} onNavigate={handleNavigate} />
+          )}
         </main>
 
-        <Footer dict={dict} onOpenLegal={(s) => setLegalModal(s)} />
+        <Footer
+          dict={dict}
+          onNavigate={handleNavigate}
+          onOpenLegal={(s) => setLegalModal(s)}
+        />
 
         <SocialProofToast dict={dict} events={socialProof} />
 
@@ -474,6 +517,7 @@ export default function BookBackHomePage() {
           onClose={() => setProfileModalOpen(false)}
           onSaveProfile={handleSaveProfile}
           onSelectMarket={handleSelectMarket}
+          onNavigate={handleNavigate}
           onSignOut={handleSignOut}
         />
 
