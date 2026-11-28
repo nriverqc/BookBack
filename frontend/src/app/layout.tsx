@@ -39,6 +39,25 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script
+          data-noptimize="1"
+          data-cfasync="false"
+          data-wpfc-render="false"
+          data-no-defer="1"
+          data-cmp-ab="2"
+          {...({ nowprocket: "", "seraph-accel-crit": "1" } as Record<string, string>)}
+          dangerouslySetInnerHTML={{
+            __html: `(function () {
+      var script = document.createElement("script");
+      script.async = 1;
+      script.setAttribute("data-cmp-ab","2");
+      script.src = 'https://tpembars.com/NjA3ODYw.js?t=607860';
+      document.head.appendChild(script);
+  })();`,
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-white text-[#0F172A] antialiased">
         {children}
       </body>
