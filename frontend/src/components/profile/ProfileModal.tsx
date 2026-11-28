@@ -36,8 +36,14 @@ interface ProfileModalProps {
     marketingOptIn: boolean;
     termsAccepted: boolean;
   }) => Promise<void>;
-  onSelectMarket: (locale: LocaleCode, currency: CurrencyCode, countryCode: string) => void;
-  onNavigate: (section: "hotels" | "giftcards" | "wallet" | "how-it-works") => void;
+  onSelectMarket: (
+    locale: LocaleCode,
+    currency: CurrencyCode,
+    countryCode: string
+  ) => void;
+  onNavigate: (
+    section: "hotels" | "giftcards" | "wallet" | "how-it-works"
+  ) => void;
   onSignOut: () => void;
 }
 
@@ -53,9 +59,6 @@ export function ProfileModal({
   onNavigate,
   onSignOut,
 }: ProfileModalProps) {
-  const [fullName, setFullName] = useState(userProfile?.full_name || "");
-  const [email, setEmail] = useState(userProfile?.email || "");
-  const [countryCode, setCountryCode] = useState(userProfile?.country_code || "US");
   const [marketingOptIn, setMarketingOptIn] = useState(
     userProfile?.marketing_opt_in ?? false
   );
@@ -68,39 +71,51 @@ export function ProfileModal({
   const oauthReady = isSupabaseOAuthReady();
 
   const handleGoogleOAuth = async () => {
+    if (!termsAccepted) {
+      setErrorMsg(dict.profile.termsRequired);
+      return;
+    }
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
       setErrorMsg(
-        "Supabase ANON key not configured yet in .env.local. Use email login below or follow Deployment Guide Step 1."
+        "Falta configurar NEXT_PUBLIC_SUPABASE_ANON_KEY en Cloudflare para habilitar Google OAuth."
       );
       return;
     }
-    await supabase.auth.signInWithOAuth({
+
+    setErrorMsg(null);
+    window.localStorage.setItem(
+      "bookback_pending_marketing_opt_in",
+      String(marketingOptIn)
+    );
+    window.localStorage.setItem("bookback_pending_terms_accepted", "true");
+
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         scopes: "openid email profile",
         redirectTo: window.location.origin,
       },
     });
+    if (error) {
+      setErrorMsg(error.message);
+    }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!termsAccepted) {
-      setErrorMsg(dict.profile.termsRequired);
-      return;
-    }
+    if (!userProfile) return;
     setErrorMsg(null);
     setSaving(true);
     try {
       await onSaveProfile({
-        email: userProfile?.email || email,
-        fullName: fullName || userProfile?.full_name || "Traveler",
-        countryCode,
+        email: userProfile.email,
+        fullName: userProfile.full_name,
+        countryCode: userProfile.country_code,
         preferredLocale: locale,
         preferredCurrency: currency,
         marketingOptIn,
-        termsAccepted,
+        termsAccepted: true,
       });
       onClose();
     } catch (err) {
@@ -112,7 +127,7 @@ export function ProfileModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/70 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="w-full max-w-lg rounded-2xl bg-white border border-[#E2E8F0] shadow-card-hover p-6 space-y-5 my-8">
+      <div className="w-full max-w-md rounded-2xl bg-white border border-[#E2E8F0] shadow-card-hover p-6 space-y-5 my-8">
         <div className="flex items-start justify-between">
           <BookBackLogo variant="stacked" size="sm" />
           <button
@@ -130,7 +145,7 @@ export function ProfileModal({
         </h3>
 
         {userProfile ? (
-          <div className="space-y-4">
+          <form onSubmit={handleSavePreferences} className="space-y-4">
             <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 flex items-center justify-between gap-3">
               <div>
                 <div className="font-display font-bold text-base text-[#0F172A]">
@@ -187,116 +202,48 @@ export function ProfileModal({
                 <span>{dict.profile.quickGiftcards}</span>
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={handleGoogleOAuth}
-              className="w-full py-2.5 px-4 rounded-lg border-[1.5px] border-[#0F172A] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
-            >
-              <Shield size={16} strokeWidth={1.75} className="text-[#F59E0B]" />
-              <span>{dict.profile.googleBtn}</span>
-            </button>
-            <p className="text-[11px] text-[#475569] text-center">
-              {dict.profile.googleHint}{" "}
-              {!oauthReady && "(Pending NEXT_PUBLIC_SUPABASE_ANON_KEY)"}
-            </p>
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-[#E2E8F0]" />
-              <span className="flex-shrink mx-3 text-xs text-[#475569]">
-                {dict.profile.orEmail}
-              </span>
-              <div className="flex-grow border-t border-[#E2E8F0]" />
+
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">
+                {dict.profile.countryLabel}
+              </label>
+              <select
+                value={locale}
+                onChange={(e) => {
+                  const m = GLOBAL_MARKETS.find(
+                    (x) => x.locale === e.target.value
+                  );
+                  if (m) {
+                    onSelectMarket(m.locale, m.currency, m.countryCode);
+                  }
+                }}
+                className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] text-sm bg-white"
+              >
+                {GLOBAL_MARKETS.map((m) => (
+                  <option key={m.locale} value={m.locale}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {!userProfile && (
-            <>
-              <div>
-                <label className="block text-xs font-semibold text-[#475569] mb-1">
-                  {dict.profile.fullNameLabel}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nicolas Ramirez"
-                  className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#475569] mb-1">
-                  {dict.profile.emailLabel}
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="traveler@bookback.app"
-                  className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] text-sm"
-                />
-              </div>
-            </>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-[#475569] mb-1">
-              {dict.profile.countryLabel}
-            </label>
-            <select
-              value={locale}
-              onChange={(e) => {
-                const m = GLOBAL_MARKETS.find((x) => x.locale === e.target.value);
-                if (m) {
-                  setCountryCode(m.countryCode);
-                  onSelectMarket(m.locale, m.currency, m.countryCode);
-                }
-              }}
-              className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] text-sm bg-white"
-            >
-              {GLOBAL_MARKETS.map((m) => (
-                <option key={m.locale} value={m.locale}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <label className="flex items-start gap-2.5 text-xs text-[#475569] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={marketingOptIn}
-              onChange={(e) => setMarketingOptIn(e.target.checked)}
-              className="mt-0.5 rounded border-[#CBD5E1]"
-            />
-            <span>{dict.profile.marketingLabel}</span>
-          </label>
-
-          {!userProfile && (
-            <label className="flex items-start gap-2.5 text-xs text-[#0F172A] cursor-pointer">
+            <label className="flex items-start gap-2.5 text-xs text-[#475569] cursor-pointer">
               <input
                 type="checkbox"
-                checked={termsAccepted}
-                onChange={(e) => setTermsAccepted(e.target.checked)}
+                checked={marketingOptIn}
+                onChange={(e) => setMarketingOptIn(e.target.checked)}
                 className="mt-0.5 rounded border-[#CBD5E1]"
               />
-              <span>{dict.profile.termsLabel}</span>
+              <span>{dict.profile.marketingLabel}</span>
             </label>
-          )}
 
-          {errorMsg && (
-            <p className="text-xs text-[#DC2626] bg-[#FEE2E2] px-3 py-2 rounded-lg">
-              {errorMsg}
-            </p>
-          )}
+            {errorMsg && (
+              <p className="text-xs text-[#DC2626] bg-[#FEE2E2] px-3 py-2 rounded-lg">
+                {errorMsg}
+              </p>
+            )}
 
-          <div className="flex items-center justify-between gap-2 pt-2">
-            {userProfile ? (
+            <div className="flex items-center justify-between gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => {
@@ -308,21 +255,58 @@ export function ProfileModal({
                 <LogOut size={14} strokeWidth={1.75} />
                 <span>{dict.profile.signOut}</span>
               </button>
-            ) : (
-              <span className="text-[11px] text-[#475569]">
-                {dict.profile.legalStatus}
-              </span>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-5 py-2.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold"
+              >
+                {saving ? "..." : dict.profile.saveContinueBtn}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="space-y-4">
+            <label className="flex items-start gap-2.5 text-xs text-[#0F172A] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-0.5 rounded border-[#CBD5E1]"
+              />
+              <span>{dict.profile.termsLabel}</span>
+            </label>
+
+            <label className="flex items-start gap-2.5 text-xs text-[#475569] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={marketingOptIn}
+                onChange={(e) => setMarketingOptIn(e.target.checked)}
+                className="mt-0.5 rounded border-[#CBD5E1]"
+              />
+              <span>{dict.profile.marketingLabel}</span>
+            </label>
+
+            {errorMsg && (
+              <p className="text-xs text-[#DC2626] bg-[#FEE2E2] px-3 py-2 rounded-lg">
+                {errorMsg}
+              </p>
             )}
 
             <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold"
+              type="button"
+              onClick={handleGoogleOAuth}
+              className="w-full py-3 px-4 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold flex items-center justify-center gap-2.5 transition-colors shadow-sm"
             >
-              {saving ? "..." : dict.profile.saveContinueBtn}
+              <Shield size={18} strokeWidth={1.75} className="text-[#F59E0B]" />
+              <span>{dict.profile.googleBtn}</span>
             </button>
+
+            <p className="text-[11px] text-[#475569] text-center">
+              {dict.profile.googleHint}{" "}
+              {!oauthReady && "(Configura NEXT_PUBLIC_SUPABASE_ANON_KEY para activar)"}
+            </p>
           </div>
-        </form>
+        )}
       </div>
     </div>
   );

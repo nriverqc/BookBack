@@ -5,6 +5,7 @@ export interface SeedHotel {
   country_code: string;
   stars: number;
   rating: number;
+  reviews_count?: number;
   base_nightly_usd: number;
   image_url: string;
   is_featured: boolean;
@@ -38,12 +39,13 @@ export interface SeedGiftcard {
 export const INITIAL_HOTELS: SeedHotel[] = [
   {
     id: "11111111-1111-4111-8111-111111111101",
-    name: "The Manhattan Horizon Suites",
+    name: "The Ludlow Hotel",
     city: "New York",
     country_code: "US",
     stars: 5,
-    rating: 9.1,
-    base_nightly_usd: 245,
+    rating: 9.2,
+    reviews_count: 1284,
+    base_nightly_usd: 185,
     image_url:
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80",
     is_featured: true,
@@ -55,7 +57,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "CO",
     stars: 5,
     rating: 9.2,
-    base_nightly_usd: 140,
+    reviews_count: 842,
+    base_nightly_usd: 138,
     image_url:
       "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=900&q=80",
     is_featured: true,
@@ -67,7 +70,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "JP",
     stars: 5,
     rating: 9.3,
-    base_nightly_usd: 210,
+    reviews_count: 1540,
+    base_nightly_usd: 162,
     image_url:
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80",
     is_featured: true,
@@ -79,7 +83,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "CN",
     stars: 5,
     rating: 9.0,
-    base_nightly_usd: 165,
+    reviews_count: 965,
+    base_nightly_usd: 128,
     image_url:
       "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=900&q=80",
     is_featured: true,
@@ -91,7 +96,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "GB",
     stars: 4,
     rating: 8.9,
-    base_nightly_usd: 230,
+    reviews_count: 718,
+    base_nightly_usd: 174,
     image_url:
       "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=900&q=80",
     is_featured: true,
@@ -103,7 +109,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "BR",
     stars: 5,
     rating: 8.8,
-    base_nightly_usd: 155,
+    reviews_count: 1120,
+    base_nightly_usd: 118,
     image_url:
       "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=900&q=80",
     is_featured: true,
@@ -115,7 +122,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "US",
     stars: 4,
     rating: 8.7,
-    base_nightly_usd: 185,
+    reviews_count: 634,
+    base_nightly_usd: 142,
     image_url:
       "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=900&q=80",
     is_featured: true,
@@ -127,7 +135,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "CO",
     stars: 4,
     rating: 8.6,
-    base_nightly_usd: 95,
+    reviews_count: 519,
+    base_nightly_usd: 85,
     image_url:
       "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=900&q=80",
     is_featured: true,
@@ -139,7 +148,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "JP",
     stars: 5,
     rating: 9.4,
-    base_nightly_usd: 225,
+    reviews_count: 892,
+    base_nightly_usd: 176,
     image_url:
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=900&q=80",
     is_featured: false,
@@ -151,7 +161,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "GB",
     stars: 5,
     rating: 9.0,
-    base_nightly_usd: 260,
+    reviews_count: 486,
+    base_nightly_usd: 198,
     image_url:
       "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80",
     is_featured: false,
@@ -163,7 +174,8 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "BR",
     stars: 4,
     rating: 8.7,
-    base_nightly_usd: 132,
+    reviews_count: 604,
+    base_nightly_usd: 105,
     image_url:
       "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=900&q=80",
     is_featured: false,
@@ -175,38 +187,41 @@ export const INITIAL_HOTELS: SeedHotel[] = [
     country_code: "CN",
     stars: 5,
     rating: 8.9,
-    base_nightly_usd: 178,
+    reviews_count: 775,
+    base_nightly_usd: 136,
     image_url:
       "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=900&q=80",
     is_featured: false,
   },
 ];
 
+// Realistic 2% to 5% partner affiliate commission rates
 export const INITIAL_OTAS: SeedOta[] = [
   {
     id: 1,
     code: "klook",
     name: "Klook",
-    deeplink_template: "https://klook.tpo.mx/PJ3EEgBs",
-    base_commission_rate: 0.05,
+    deeplink_template:
+      "https://tp.media/r?campaign_id=137&marker=740868&p=4110&sub_id=BookBack&trs=540934&u=https%3A%2F%2Fwww.klook.com%2Fhotels%2Fsearchlist%2F",
+    base_commission_rate: 0.04,
     is_active: true,
   },
   {
     id: 2,
-    code: "booking",
-    name: "Booking.com",
+    code: "agoda",
+    name: "Agoda",
     deeplink_template:
-      "https://www.booking.com/searchresults.html?ss={city}&checkin={check_in}&checkout={check_out}&group_adults={adults}&group_children={children}&no_rooms={rooms}",
-    base_commission_rate: 0.045,
+      "https://www.agoda.com/search?textToSearch={hotel_query}&checkIn={check_in}&checkOut={check_out}&adults={adults}&children={children}&rooms={rooms}",
+    base_commission_rate: 0.042,
     is_active: true,
   },
   {
     id: 3,
-    code: "agoda",
-    name: "Agoda",
+    code: "booking",
+    name: "Booking.com",
     deeplink_template:
-      "https://www.agoda.com/search?city={city}&checkIn={check_in}&checkOut={check_out}&adults={adults}&children={children}&rooms={rooms}",
-    base_commission_rate: 0.055,
+      "https://www.booking.com/searchresults.html?ss={hotel_query}&checkin={check_in}&checkout={check_out}&group_adults={adults}&group_children={children}&no_rooms={rooms}",
+    base_commission_rate: 0.035,
     is_active: true,
   },
   {
@@ -214,8 +229,8 @@ export const INITIAL_OTAS: SeedOta[] = [
     code: "trip",
     name: "Trip.com",
     deeplink_template:
-      "https://www.trip.com/hotels/list?cityName={city}&checkIn={check_in}&checkOut={check_out}&adult={adults}&children={children}&room={rooms}",
-    base_commission_rate: 0.06,
+      "https://www.trip.com/hotels/list?keyword={hotel_query}&checkIn={check_in}&checkOut={check_out}&adult={adults}&children={children}&room={rooms}",
+    base_commission_rate: 0.038,
     is_active: true,
   },
   {
@@ -223,8 +238,8 @@ export const INITIAL_OTAS: SeedOta[] = [
     code: "expedia",
     name: "Expedia",
     deeplink_template:
-      "https://www.expedia.com/Hotel-Search?destination={city}&startDate={check_in}&endDate={check_out}&adults={adults}&rooms={rooms}",
-    base_commission_rate: 0.048,
+      "https://www.expedia.com/Hotel-Search?destination={hotel_query}&startDate={check_in}&endDate={check_out}&adults={adults}&rooms={rooms}",
+    base_commission_rate: 0.03,
     is_active: true,
   },
 ];

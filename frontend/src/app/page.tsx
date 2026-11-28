@@ -197,13 +197,55 @@ export default function BookBackHomePage() {
 
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
+      const syncGoogleUser = async (user: {
+        id: string;
+        email?: string;
+        user_metadata?: Record<string, unknown>;
+      }) => {
+        if (!user.email) return;
+        const fullName =
+          (user.user_metadata?.full_name as string) ||
+          (user.user_metadata?.name as string) ||
+          user.email.split("@")[0];
+        const pendingMarketing =
+          window.localStorage.getItem("bookback_pending_marketing_opt_in") === "true";
+
+        await fetch("/api/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: user.id,
+            email: user.email,
+            fullName,
+            countryCode: "US",
+            preferredLocale: savedLocale || "es-CO",
+            preferredCurrency: savedCurrency || "USD",
+            termsAccepted: true,
+            marketingOptIn: pendingMarketing,
+          }),
+        }).catch(() => {});
+
+        window.localStorage.setItem("bookback_user_id", user.id);
+        window.localStorage.setItem("bookback_user_email", user.email);
+        await loadBootstrap({ userId: user.id, email: user.email });
+      };
+
       supabase.auth.getUser().then(({ data }) => {
         if (data?.user?.email) {
-          loadBootstrap({ userId: data.user.id, email: data.user.email });
+          syncGoogleUser(data.user);
         } else {
           loadBootstrap({ userId: savedId, email: savedEmail });
         }
       });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (session?.user?.email) {
+          syncGoogleUser(session.user);
+        }
+      });
+      return () => subscription.unsubscribe();
     } else {
       loadBootstrap({ userId: savedId, email: savedEmail });
     }

@@ -47,24 +47,34 @@ def build_klook_official_deeplink(
     sub_id_suffix: Optional[str] = None,
 ) -> str:
     """
-    Uses verified Klook Travelpayouts short link (https://klook.tpo.mx/PJ3EEgBs)
-    preserving sub_id reconciliation tracking for 35% real-profit rewards.
+    Generates a direct hotel search/booking deep-link on Klook via Travelpayouts
+    preserving campaign_id=137, marker=740868, p=4110, trs=540934 and sub_id tracking.
     """
     safe_adults = min(max(adults, 1), 30)
+    safe_children = min(max(children, 0), 20)
     safe_rooms = min(max(rooms, 1), 12)
     sub_id = f"BookBack_{sub_id_suffix}" if sub_id_suffix else "BookBack"
+    hotel_query = f"{hotel_name} {city}".strip()
     target_query = urlencode(
         {
-            "sub_id": sub_id,
-            "q": f"{hotel_name} {city}".strip(),
-            "checkin": check_in.isoformat(),
-            "checkout": check_out.isoformat(),
-            "adults": safe_adults,
-            "children": min(max(children, 0), 20),
-            "rooms": safe_rooms,
+            "keyword": hotel_query,
+            "check_in": check_in.isoformat(),
+            "check_out": check_out.isoformat(),
+            "room_num": safe_rooms,
+            "adult_num": safe_adults,
+            "child_num": safe_children,
         }
     )
-    return f"{OFFICIAL_KLOOK_SHORT}?{target_query}"
+    target_url = f"https://www.klook.com/hotels/searchlist/?{target_query}"
+    return (
+        f"https://tp.media/r?"
+        f"campaign_id={settings.travelpayouts_klook_campaign_id}"
+        f"&marker={settings.travelpayouts_marker}"
+        f"&p={settings.travelpayouts_klook_program_id}"
+        f"&sub_id={quote(sub_id, safe='')}"
+        f"&trs={settings.travelpayouts_trs}"
+        f"&u={quote(target_url, safe='')}"
+    )
 
 
 class IHotelProvider(ABC):

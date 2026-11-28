@@ -3,12 +3,11 @@
 import React, { useMemo, useState } from "react";
 import {
   Star,
-  ExternalLink,
-  Award,
+  Gift,
   ChevronDown,
   ChevronUp,
   MapPin,
-  CheckCircle2,
+  Heart,
   SlidersHorizontal,
 } from "lucide-react";
 import type { Dictionary, LocaleCode } from "@/i18n/dictionaries";
@@ -28,6 +27,7 @@ export interface HotelRecord {
   country_code: string;
   stars: number | null;
   rating: number;
+  reviews_count?: number;
   base_nightly_usd: number;
   image_url: string;
   is_featured: boolean;
@@ -65,10 +65,18 @@ interface HotelShowcaseGridProps {
 
 const OTA_MULTIPLIERS: Record<string, number> = {
   klook: 1.0,
-  agoda: 1.03,
-  trip: 1.05,
-  booking: 1.07,
-  expedia: 1.11,
+  agoda: 1.02,
+  booking: 1.05,
+  trip: 1.07,
+  expedia: 1.1,
+};
+
+const OTA_BRAND_COLORS: Record<string, string> = {
+  klook: "text-[#D97706]",
+  agoda: "text-[#0F172A]",
+  booking: "text-[#1E3A8A]",
+  trip: "text-[#1D4ED8]",
+  expedia: "text-[#0F172A]",
 };
 
 const MARKET_TABS = [
@@ -81,7 +89,7 @@ const MARKET_TABS = [
   { code: "BR", label: "Brasil" },
 ];
 
-type SortOption = "reward" | "price" | "rating";
+type SortOption = "price" | "reward" | "rating";
 
 export function HotelShowcaseGrid({
   dict,
@@ -95,11 +103,9 @@ export function HotelShowcaseGrid({
   onBookOffer,
 }: HotelShowcaseGridProps) {
   const [selectedCountry, setSelectedCountry] = useState<string>("ALL");
-  const [sortBy, setSortBy] = useState<SortOption>("reward");
+  const [sortBy, setSortBy] = useState<SortOption>("price");
   const [expandedHotels, setExpandedHotels] = useState<Record<string, boolean>>({});
-  const [selectedOtaByHotel, setSelectedOtaByHotel] = useState<
-    Record<string, string>
-  >({});
+  const [favorites, setFavorites] = useState<Record<string, boolean>>({});
 
   const nights = useMemo(() => {
     const start = new Date(searchParams.checkIn).getTime();
@@ -124,27 +130,41 @@ export function HotelShowcaseGrid({
     return [...list].sort((a, b) => {
       if (sortBy === "price") return a.base_nightly_usd - b.base_nightly_usd;
       if (sortBy === "rating") return b.rating - a.rating;
-      // Default: highest estimated reward / featured
       return Number(b.is_featured) - Number(a.is_featured) || b.rating - a.rating;
     });
   }, [hotels, selectedCountry, searchParams.destination, sortBy]);
 
-  const toggleExpand = (hotelId: string) => {
-    setExpandedHotels((prev) => ({ ...prev, [hotelId]: !prev[hotelId] }));
-  };
+  const isSpanish = locale.startsWith("es");
+  const sortLabels: Record<SortOption, string> = isSpanish
+    ? { price: "Menor Tarifa", reward: "Recomendados", rating: "Mejor Calificación" }
+    : { price: "Lowest Price", reward: "Recommended", rating: "Top Rated" };
 
-  const sortLabels: Record<SortOption, string> =
-    locale.startsWith("es")
-      ? {
-          reward: "Mejor Recompensa",
-          price: "Menor Tarifa",
-          rating: "Mejor Calificación",
-        }
-      : {
-          reward: "Best Reward",
-          price: "Lowest Price",
-          rating: "Top Rated",
-        };
+  const giftcardLabel = isSpanish
+    ? "tarjeta de regalo"
+    : locale.startsWith("pt")
+    ? "cartão presente"
+    : locale.startsWith("zh")
+    ? "礼品卡返还"
+    : locale.startsWith("ja")
+    ? "ギフトカード"
+    : "gift card";
+
+  const bestPriceLabel = isSpanish
+    ? "Mejor precio"
+    : locale.startsWith("pt")
+    ? "Melhor preço"
+    : "Best price";
+
+  const reviewsWord = isSpanish
+    ? "opiniones"
+    : locale.startsWith("pt")
+    ? "avaliações"
+    : "reviews";
+
+  const ratingBadgeText = (rating: number) => {
+    if (isSpanish) return rating >= 9.0 ? "Excepcional" : "Muy bueno";
+    return rating >= 9.0 ? "Exceptional" : "Very good";
+  };
 
   return (
     <section
@@ -161,14 +181,13 @@ export function HotelShowcaseGrid({
             <p className="text-sm text-[#475569]">{dict.showcase.subtitle}</p>
           </div>
 
-          {/* Sort Pill Group */}
           <div className="flex items-center gap-2 text-xs">
             <SlidersHorizontal
               size={14}
               strokeWidth={1.75}
               className="text-[#475569]"
             />
-            {(["reward", "price", "rating"] as SortOption[]).map((opt) => (
+            {(["price", "reward", "rating"] as SortOption[]).map((opt) => (
               <button
                 key={opt}
                 type="button"
@@ -222,7 +241,7 @@ export function HotelShowcaseGrid({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredHotels.map((hotel) => {
             const safeOtas = otas.filter((o) => o.code !== "hotellook");
             const offers = safeOtas
@@ -230,17 +249,24 @@ export function HotelShowcaseGrid({
                 const multiplier = OTA_MULTIPLIERS[ota.code] ?? 1.06;
                 const nightlyUsd =
                   Math.round(hotel.base_nightly_usd * multiplier * 100) / 100;
-                const totalUsd =
+                const totalStayUsd =
                   Math.round(
                     nightlyUsd *
                       nights *
                       Math.max(1, searchParams.rooms) *
                       100
                   ) / 100;
-                const rewardUsd = estimateUserRewardUsd(
-                  totalUsd,
+
+                // Strictly proportional per-night reward: 35% of real 2%-5% partner commission
+                const nightlyRewardUsd = estimateUserRewardUsd(
+                  nightlyUsd,
                   ota.base_commission_rate
                 );
+                const totalStayRewardUsd = estimateUserRewardUsd(
+                  totalStayUsd,
+                  ota.base_commission_rate
+                );
+
                 const fallbackUrl =
                   ota.code === "klook"
                     ? buildOfficialKlookDeeplink({
@@ -261,33 +287,31 @@ export function HotelShowcaseGrid({
                         children: searchParams.children,
                         rooms: searchParams.rooms,
                       });
+
                 return {
                   ota,
                   nightlyUsd,
-                  totalUsd,
-                  rewardUsd,
+                  totalStayUsd,
+                  nightlyRewardUsd,
+                  totalStayRewardUsd,
                   isLive: ota.code === "klook",
                   fallbackUrl,
                 };
               })
-              .sort(
-                (a, b) =>
-                  Number(b.isLive) - Number(a.isLive) || a.totalUsd - b.totalUsd
-              );
+              .sort((a, b) => a.nightlyUsd - b.nightlyUsd);
 
-            const highestTotal = Math.max(...offers.map((o) => o.totalUsd), 0);
             const isExpanded = Boolean(expandedHotels[hotel.id]);
             const visibleOffers = isExpanded ? offers : offers.slice(0, 4);
-            const chosenCode = selectedOtaByHotel[hotel.id] ?? offers[0]?.ota.code;
-            const chosenOffer =
-              offers.find((o) => o.ota.code === chosenCode) ?? offers[0];
+            const extraCount = Math.max(0, offers.length - 4);
+            const isFav = Boolean(favorites[hotel.id]);
+            const reviewsCount = hotel.reviews_count ?? 840;
 
             return (
               <article
                 key={hotel.id}
-                className="rounded-xl bg-white border border-[#E2E8F0] shadow-card hover:border-[#CBD5E1] hover:shadow-card-hover transition-all duration-150 overflow-hidden flex flex-col"
+                className="rounded-2xl bg-white border border-[#E2E8F0] shadow-card hover:border-[#CBD5E1] hover:shadow-card-hover transition-all duration-150 overflow-hidden flex flex-col"
               >
-                {/* Hotel Header */}
+                {/* Top Photo with Rating Pill, Favorite Heart & Star Pill */}
                 <div className="relative h-52 w-full bg-[#F8FAFC] overflow-hidden">
                   <img
                     src={hotel.image_url}
@@ -295,228 +319,183 @@ export function HotelShowcaseGrid({
                     className="w-full h-full object-cover"
                     loading="lazy"
                   />
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0F172A]/90 text-white text-xs font-semibold">
-                    <MapPin
-                      size={12}
-                      strokeWidth={1.75}
-                      className="text-[#F59E0B]"
-                    />
-                    <span>
-                      {hotel.city}, {hotel.country_code}
+
+                  <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[#0F172A] text-xs font-bold shadow-sm">
+                    {ratingBadgeText(hotel.rating)} •{" "}
+                    <span className="tabular-nums-mono">
+                      {hotel.rating.toFixed(1)}
                     </span>
                   </div>
-                  <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#0F172A] text-white text-xs font-bold tabular-nums-mono shadow">
-                    {hotel.rating.toFixed(1)}
-                  </div>
-                  {chosenOffer && (
-                    <div className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#F59E0B]/50 text-xs font-bold shadow-sm">
-                      <Award
-                        size={14}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFavorites((prev) => ({
+                        ...prev,
+                        [hotel.id]: !prev[hotel.id],
+                      }))
+                    }
+                    aria-label="Favorite hotel"
+                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 hover:bg-white flex items-center justify-center shadow-sm transition-colors"
+                  >
+                    <Heart
+                      size={16}
+                      strokeWidth={1.75}
+                      className={
+                        isFav
+                          ? "fill-[#F59E0B] text-[#F59E0B]"
+                          : "text-[#475569]"
+                      }
+                    />
+                  </button>
+
+                  <div className="absolute bottom-3 left-3 inline-flex items-center gap-0.5 px-2.5 py-1 rounded-lg bg-[#0F172A]/85 text-white">
+                    {Array.from({ length: hotel.stars ?? 4 }).map((_, idx) => (
+                      <Star
+                        key={idx}
+                        size={12}
                         strokeWidth={1.75}
-                        className="text-[#F59E0B]"
+                        className="fill-[#F59E0B] text-[#F59E0B]"
                       />
-                      <span>
-                        {dict.showcase.estRewardPrefix}{" "}
-                        <span className="tabular-nums-mono">
-                          {formatMoney(
-                            chosenOffer.rewardUsd,
-                            currency,
-                            rates,
-                            locale
-                          )}
-                        </span>{" "}
-                        {dict.showcase.estRewardSuffix}
-                      </span>
-                    </div>
-                  )}
+                    ))}
+                  </div>
                 </div>
 
-                {/* Hotel Info + Interactive OTA Selector */}
-                <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-1 text-[#F59E0B] mb-1">
-                      {Array.from({ length: hotel.stars ?? 4 }).map((_, idx) => (
-                        <Star
-                          key={idx}
-                          size={13}
-                          strokeWidth={1.75}
-                          className="fill-[#F59E0B] text-[#F59E0B]"
-                        />
-                      ))}
-                      <span className="text-[11px] text-[#475569] ml-1.5">
-                        {nights} nights • {searchParams.rooms} room(s) •{" "}
-                        {searchParams.adults + searchParams.children} guests
-                      </span>
-                    </div>
-                    <h3 className="font-display font-bold text-[19px] leading-[1.3] text-[#0F172A]">
+                {/* Hotel Title, Location & Reviews */}
+                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <h3 className="font-display font-bold text-lg leading-snug text-[#0F172A]">
                       {hotel.name}
                     </h3>
+                    <div className="flex items-center justify-between text-xs text-[#475569]">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin
+                          size={13}
+                          strokeWidth={1.75}
+                          className="text-[#475569]"
+                        />
+                        <span>{hotel.city}</span>
+                      </span>
+                      <span className="tabular-nums-mono">
+                        {reviewsCount.toLocaleString(locale)} {reviewsWord}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Click-to-Select Multi-OTA Comparator Rows */}
-                  <div className="space-y-2" role="radiogroup" aria-label={`Compare OTAs for ${hotel.name}`}>
-                    {visibleOffers.map((offer) => {
-                      const isSelected = chosenOffer?.ota.code === offer.ota.code;
-                      const savings = Math.max(0, highestTotal - offer.totalUsd);
+                  {/* 2x2 Grid of Individual Clickable OTA Cards (Matches Reference Layout) */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {visibleOffers.map((offer, idx) => {
+                      const isBestPrice = idx === 0;
+                      const brandColor =
+                        OTA_BRAND_COLORS[offer.ota.code] ?? "text-[#0F172A]";
 
                       return (
-                        <div
+                        <button
                           key={`${hotel.id}-${offer.ota.code}`}
-                          role="radio"
-                          aria-checked={isSelected}
-                          tabIndex={0}
+                          type="button"
                           onClick={() =>
-                            setSelectedOtaByHotel((prev) => ({
-                              ...prev,
-                              [hotel.id]: offer.ota.code,
-                            }))
+                            onBookOffer({
+                              hotelId: hotel.id,
+                              hotelName: hotel.name,
+                              city: hotel.city,
+                              otaCode: offer.ota.code,
+                              otaName: offer.ota.name,
+                              quotedPriceUsd: offer.totalStayUsd,
+                              estimatedRewardUsd: offer.totalStayRewardUsd,
+                              fallbackUrl: offer.fallbackUrl,
+                            })
                           }
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              setSelectedOtaByHotel((prev) => ({
-                                ...prev,
-                                [hotel.id]: offer.ota.code,
-                              }));
-                            }
-                          }}
-                          className={`rounded-xl border p-3 transition-all duration-150 cursor-pointer ${
-                            isSelected
-                              ? "border-[#0F172A] bg-[#FEF3C7]/35 ring-1 ring-[#0F172A]"
-                              : "border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] hover:border-[#CBD5E1]"
+                          className={`text-left rounded-xl p-3 border transition-all duration-150 flex flex-col justify-between gap-2 hover:shadow-sm ${
+                            isBestPrice
+                              ? "border-[#0F172A] bg-white ring-1 ring-[#0F172A]/15 hover:bg-[#F8FAFC]"
+                              : "border-[#E2E8F0] bg-white hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center justify-between gap-1">
                               <span
-                                className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                                  isSelected
-                                    ? "border-[#0F172A] bg-[#0F172A] text-white"
-                                    : "border-[#CBD5E1] bg-white"
-                                }`}
+                                className={`font-display font-bold text-xs ${brandColor}`}
                               >
-                                {isSelected && (
-                                  <CheckCircle2 size={12} strokeWidth={2.5} />
-                                )}
+                                {offer.ota.name}
                               </span>
-                              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                <span className="font-semibold text-sm text-[#0F172A]">
-                                  {offer.ota.name}
-                                </span>
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                                    offer.isLive
-                                      ? "bg-[#FEF3C7] text-[#B45309]"
-                                      : "bg-slate-100 text-[#475569]"
-                                  }`}
-                                >
-                                  {offer.isLive
-                                    ? dict.showcase.livePartner
-                                    : dict.showcase.directoryCompare}
-                                </span>
-                              </div>
+                              {offer.isLive && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" title="Klook Live Partner" />
+                              )}
                             </div>
-
-                            <div className="text-right shrink-0">
-                              <div className="tabular-nums-mono font-bold text-[18px] leading-none text-[#0F172A]">
-                                {formatMoney(
-                                  offer.nightlyUsd,
-                                  currency,
-                                  rates,
-                                  locale
-                                )}
-                                <span className="text-[11px] font-normal text-[#475569] ml-1">
-                                  {dict.showcase.perNight}
-                                </span>
-                              </div>
-                              <div className="text-[11px] text-[#475569] tabular-nums-mono mt-0.5">
-                                {dict.showcase.totalStay}:{" "}
-                                {formatMoney(
-                                  offer.totalUsd,
-                                  currency,
-                                  rates,
-                                  locale
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="mt-2 pt-2 border-t border-[#E2E8F0]/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="text-[#B45309] font-semibold tabular-nums-mono">
-                              {dict.showcase.estRewardPrefix}{" "}
-                              {formatMoney(
-                                offer.rewardUsd,
-                                currency,
-                                rates,
-                                locale
-                              )}{" "}
-                              {dict.showcase.estRewardSuffix}
-                            </span>
-                            {savings > 0 && (
-                              <span className="text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full font-semibold tabular-nums-mono">
-                                {dict.showcase.saveVsHighest.replace(
-                                  "{amount}",
-                                  formatMoney(savings, currency, rates, locale)
-                                )}
+                            {isBestPrice && (
+                              <span className="block text-[11px] font-semibold text-[#15803D]">
+                                {bestPriceLabel}
                               </span>
                             )}
                           </div>
-                        </div>
+
+                          <div>
+                            <div className="tabular-nums-mono font-bold text-[16px] sm:text-[17px] leading-tight text-[#0F172A]">
+                              {formatMoney(
+                                offer.nightlyUsd,
+                                currency,
+                                rates,
+                                locale
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[#475569]">
+                              {dict.showcase.perNight}
+                            </div>
+                          </div>
+
+                          {/* Realistic Per-Night Gift Card Reward Box */}
+                          <div className="rounded-lg bg-[#FEF3C7] px-2 py-1.5 border border-[#F59E0B]/30">
+                            <div className="flex items-center gap-1 text-[#B45309] font-bold text-[11px] tabular-nums-mono">
+                              <Gift
+                                size={12}
+                                strokeWidth={1.75}
+                                className="text-[#F59E0B] shrink-0"
+                              />
+                              <span>
+                                +{" "}
+                                {formatMoney(
+                                  offer.nightlyRewardUsd,
+                                  currency,
+                                  rates,
+                                  locale
+                                )}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-[#B45309] leading-tight mt-0.5">
+                              {giftcardLabel}
+                            </div>
+                          </div>
+                        </button>
                       );
                     })}
                   </div>
 
-                  {/* Card Footer: Expand extra OTAs + Primary Book Selected OTA Button */}
-                  <div className="space-y-2.5 pt-1">
-                    {offers.length > 4 && (
-                      <button
-                        type="button"
-                        onClick={() => toggleExpand(hotel.id)}
-                        className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-lg border-[1.5px] border-[#0F172A] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-semibold transition-colors"
-                      >
-                        <span>
-                          {isExpanded
-                            ? dict.showcase.showLessOtas
-                            : `${dict.showcase.showMoreOtas} (${offers.length - 4})`}
-                        </span>
-                        {isExpanded ? (
-                          <ChevronUp size={15} strokeWidth={1.75} />
-                        ) : (
-                          <ChevronDown size={15} strokeWidth={1.75} />
-                        )}
-                      </button>
-                    )}
-
-                    {chosenOffer && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onBookOffer({
-                            hotelId: hotel.id,
-                            hotelName: hotel.name,
-                            city: hotel.city,
-                            otaCode: chosenOffer.ota.code,
-                            otaName: chosenOffer.ota.name,
-                            quotedPriceUsd: chosenOffer.totalUsd,
-                            estimatedRewardUsd: chosenOffer.rewardUsd,
-                            fallbackUrl: chosenOffer.fallbackUrl,
-                          })
-                        }
-                        className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold transition-colors"
-                      >
-                        <span>
-                          {dict.showcase.bookNow} ({chosenOffer.ota.name}) • +
-                          {formatMoney(
-                            chosenOffer.rewardUsd,
-                            currency,
-                            rates,
-                            locale
-                          )}
-                        </span>
-                        <ExternalLink size={16} strokeWidth={1.75} />
-                      </button>
-                    )}
-                  </div>
+                  {/* Bottom Toggle to Expand Extra OTAs */}
+                  {extraCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedHotels((prev) => ({
+                          ...prev,
+                          [hotel.id]: !prev[hotel.id],
+                        }))
+                      }
+                      className="w-full py-1.5 text-xs font-semibold text-[#0F172A] hover:text-[#B45309] inline-flex items-center justify-center gap-1 transition-colors"
+                    >
+                      <span>
+                        {isExpanded
+                          ? dict.showcase.showLessOtas
+                          : isSpanish
+                          ? `Ver ${extraCount} sitio${extraCount > 1 ? "s" : ""} más`
+                          : `View ${extraCount} more site${extraCount > 1 ? "s" : ""}`}
+                      </span>
+                      {isExpanded ? (
+                        <ChevronUp size={14} strokeWidth={1.75} />
+                      ) : (
+                        <ChevronDown size={14} strokeWidth={1.75} />
+                      )}
+                    </button>
+                  )}
                 </div>
               </article>
             );

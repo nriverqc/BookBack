@@ -82,11 +82,9 @@ async def unified_bootstrap(
     )
 
     async with pool.acquire() as conn:
-        rates_rows = await conn.fetch("SELECT currency_code, rate_from_usd, symbol, updated_at FROM exchange_rates")
-        latest_rate_dt = max((r["updated_at"] for r in rates_rows), default=None)
-        if not latest_rate_dt or (datetime.now(timezone.utc) - latest_rate_dt) > timedelta(hours=12):
-            await sync_exchange_rates()
-            rates_rows = await conn.fetch("SELECT currency_code, rate_from_usd, symbol, updated_at FROM exchange_rates")
+        rates_rows = await conn.fetch(
+            "SELECT currency_code, rate_from_usd, symbol FROM exchange_rates"
+        )
 
         hotels = await conn.fetch(
             "SELECT id, external_osm_id, name, city, country_code, stars, rating, base_nightly_usd, image_url, is_featured "
@@ -343,13 +341,17 @@ async def unified_clicks(payload: UnifiedClickPayload):
             sub_id_suffix=click_id,
         )
     else:
-        redirect_url = ota["deeplink_template"].format(
-            city=payload.city or payload.hotelName,
-            check_in=payload.checkIn.isoformat(),
-            check_out=payload.checkOut.isoformat(),
-            adults=min(max(payload.adults, 1), 30),
-            children=min(max(payload.children, 0), 10),
-            rooms=min(max(payload.rooms, 1), 10),
+        from urllib.parse import quote
+        hotel_query = quote(f"{payload.hotelName}, {payload.city}".strip())
+        redirect_url = (
+            ota["deeplink_template"]
+            .replace("{hotel_query}", hotel_query)
+            .replace("{city}", quote(payload.city or payload.hotelName))
+            .replace("{check_in}", payload.checkIn.isoformat())
+            .replace("{check_out}", payload.checkOut.isoformat())
+            .replace("{adults}", str(min(max(payload.adults, 1), 30)))
+            .replace("{children}", str(min(max(payload.children, 0), 10)))
+            .replace("{rooms}", str(min(max(payload.rooms, 1), 10)))
         )
 
     return {

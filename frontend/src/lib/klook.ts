@@ -1,8 +1,5 @@
 export const OFFICIAL_KLOOK_SHORT_URL = "https://klook.tpo.mx/PJ3EEgBs";
 
-export const OFFICIAL_KLOOK_BASE_URL =
-  "https://tp.media/r?campaign_id=137&marker=740868&p=4110&sub_id=BookBack&trs=540934&u=https%3A%2F%2Fklook.com";
-
 export interface KlookDeeplinkParams {
   city: string;
   hotelName: string;
@@ -15,8 +12,8 @@ export interface KlookDeeplinkParams {
 }
 
 /**
- * Generates the official Travelpayouts/Klook affiliate link using the verified
- * short link https://klook.tpo.mx/PJ3EEgBs with sub_id reconciliation tracking.
+ * Direct hotel deep-link via Travelpayouts Klook Program (campaign_id=137, marker=740868, p=4110, trs=540934)
+ * Lands the traveler directly on the specific hotel search/booking page with exact dates, guests & rooms.
  */
 export function buildOfficialKlookDeeplink(params: KlookDeeplinkParams): string {
   const safeAdults = Math.min(Math.max(params.adults, 1), 30);
@@ -24,19 +21,30 @@ export function buildOfficialKlookDeeplink(params: KlookDeeplinkParams): string 
   const safeRooms = Math.min(Math.max(params.rooms, 1), 12);
   const subId = params.clickId ? `BookBack_${params.clickId}` : "BookBack";
 
-  const query = new URLSearchParams({
-    sub_id: subId,
-    q: `${params.hotelName} ${params.city}`.trim(),
-    checkin: params.checkIn,
-    checkout: params.checkOut,
-    adults: String(safeAdults),
-    children: String(safeChildren),
-    rooms: String(safeRooms),
+  const hotelQuery = `${params.hotelName} ${params.city}`.trim();
+  const klookTargetQuery = new URLSearchParams({
+    keyword: hotelQuery,
+    check_in: params.checkIn,
+    check_out: params.checkOut,
+    room_num: String(safeRooms),
+    adult_num: String(safeAdults),
+    child_num: String(safeChildren),
   });
 
-  return `${OFFICIAL_KLOOK_SHORT_URL}?${query.toString()}`;
+  const targetKlookUrl = `https://www.klook.com/hotels/searchlist/?${klookTargetQuery.toString()}`;
+
+  return (
+    "https://tp.media/r?campaign_id=137&marker=740868&p=4110" +
+    `&sub_id=${encodeURIComponent(subId)}` +
+    "&trs=540934" +
+    `&u=${encodeURIComponent(targetKlookUrl)}`
+  );
 }
 
+/**
+ * Direct hotel deep-link for comparative OTAs (Booking, Agoda, Trip.com, Expedia)
+ * Sends exact hotel name + city + check-in/out + adults + children + rooms.
+ */
 export function buildComparativeOtaUrl(
   template: string,
   params: KlookDeeplinkParams
@@ -44,8 +52,12 @@ export function buildComparativeOtaUrl(
   const safeAdults = Math.min(Math.max(params.adults, 1), 30);
   const safeChildren = Math.min(Math.max(params.children, 0), 10);
   const safeRooms = Math.min(Math.max(params.rooms, 1), 10);
+  const hotelQuery = encodeURIComponent(
+    `${params.hotelName}, ${params.city}`.trim()
+  );
 
   return template
+    .replaceAll("{hotel_query}", hotelQuery)
     .replaceAll("{city}", encodeURIComponent(params.city || params.hotelName))
     .replaceAll("{check_in}", encodeURIComponent(params.checkIn))
     .replaceAll("{check_out}", encodeURIComponent(params.checkOut))

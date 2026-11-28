@@ -128,13 +128,17 @@ async def register_affiliate_click(payload: TrackClickRequest):
             sub_id_suffix=click_id,
         )
     else:
-        redirect_url = ota["deeplink_template"].format(
-            city=payload.city or payload.hotel_name,
-            check_in=payload.check_in.isoformat(),
-            check_out=payload.check_out.isoformat(),
-            adults=min(payload.adults_count, 30),
-            children=min(payload.children_count, 10),
-            rooms=min(payload.rooms_count, 10),
+        from urllib.parse import quote
+        hotel_query = quote(f"{payload.hotel_name}, {payload.city}".strip())
+        redirect_url = (
+            ota["deeplink_template"]
+            .replace("{hotel_query}", hotel_query)
+            .replace("{city}", quote(payload.city or payload.hotel_name))
+            .replace("{check_in}", payload.check_in.isoformat())
+            .replace("{check_out}", payload.check_out.isoformat())
+            .replace("{adults}", str(min(payload.adults_count, 30)))
+            .replace("{children}", str(min(payload.children_count, 10)))
+            .replace("{rooms}", str(min(payload.rooms_count, 10)))
         )
 
     return {
