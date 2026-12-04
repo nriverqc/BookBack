@@ -2,39 +2,38 @@
 
 import React from "react";
 import { Search, ShieldCheck, Gift, Scale, ArrowRight } from "lucide-react";
-import type { Dictionary } from "@/i18n/dictionaries";
+import type { Dictionary, LocaleCode } from "@/i18n/dictionaries";
 import type { ActiveSection } from "@/components/layout/Navbar";
 
 interface HowItWorksSectionProps {
   dict: Dictionary;
+  locale: LocaleCode;
   onNavigate: (section: ActiveSection) => void;
 }
 
-const SCENARIOS = [
+const REWARD_EXAMPLES = [
   {
-    label: "Reserva Económica ($100 USD)",
-    gross: "4.5% ($4.50 USD)",
-    user: "$1.57 USD (35%)",
-    cloud: "$0.90 USD (20%)",
-    founder: "$2.03 USD (45%)",
+    labelEs: "Estancia Económica",
+    labelEn: "Budget Stay",
+    stayUsd: "$100 USD",
+    rewardUsd: "~$1.57 USD",
   },
   {
-    label: "Reserva Estándar ($250 USD)",
-    gross: "6.0% ($15.00 USD)",
-    user: "$5.25 USD (35%)",
-    cloud: "$3.00 USD (20%)",
-    founder: "$6.75 USD (45%)",
+    labelEs: "Estancia Estándar",
+    labelEn: "Standard Stay",
+    stayUsd: "$250 USD",
+    rewardUsd: "~$5.25 USD",
   },
   {
-    label: "Reserva Familiar / Grupo ($600 USD)",
-    gross: "6.5% ($39.00 USD)",
-    user: "$13.65 USD (35%)",
-    cloud: "$7.80 USD (20%)",
-    founder: "$17.55 USD (45%)",
+    labelEs: "Viaje Familiar / Grupo",
+    labelEn: "Family / Group Stay",
+    stayUsd: "$600 USD",
+    rewardUsd: "~$13.65 USD",
   },
 ];
 
-export function HowItWorksSection({ dict, onNavigate }: HowItWorksSectionProps) {
+export function HowItWorksSection({ dict, locale, onNavigate }: HowItWorksSectionProps) {
+  const isSpanish = locale.startsWith("es");
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       <div className="space-y-2 max-w-3xl">
@@ -85,14 +84,18 @@ export function HowItWorksSection({ dict, onNavigate }: HowItWorksSectionProps) 
         </div>
       </div>
 
-      {/* 65/35 Financial Model Transparency Table */}
+      {/* User-Facing Reward Examples Table */}
       <div className="rounded-xl bg-white border border-[#E2E8F0] overflow-hidden shadow-card">
         <div className="bg-[#0F172A] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display font-bold text-lg">
-            Ingeniería Financiera 65/35 sobre Ganancia Real (USD)
+            {isSpanish
+              ? "Ejemplos de Créditos de Viaje Estimados (USD)"
+              : "Estimated Travel Credit Examples (USD)"}
           </h2>
           <span className="px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] text-xs font-bold">
-            35% Viajero • 20% Fondo Cloud • 45% Operación
+            {isSpanish
+              ? "35% de la comisión verificada para ti"
+              : "35% of verified partner commission"}
           </span>
         </div>
 
@@ -100,25 +103,27 @@ export function HowItWorksSection({ dict, onNavigate }: HowItWorksSectionProps) 
           <table className="w-full text-left text-sm">
             <thead className="bg-[#F8FAFC] text-[#475569] text-xs uppercase border-b border-[#E2E8F0]">
               <tr>
-                <th className="px-6 py-3">Escenario</th>
-                <th className="px-6 py-3">Comisión Bruta OTA</th>
-                <th className="px-6 py-3">Usuario (35%)</th>
-                <th className="px-6 py-3">Fondo Cloud (20%)</th>
-                <th className="px-6 py-3">Operación Neta (45%)</th>
+                <th className="px-6 py-3">
+                  {isSpanish ? "Tipo de Reserva" : "Stay Type"}
+                </th>
+                <th className="px-6 py-3">
+                  {isSpanish ? "Valor de la Reserva" : "Booking Value"}
+                </th>
+                <th className="px-6 py-3">
+                  {isSpanish ? "Tu Recompensa Estimada" : "Your Estimated Reward"}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] tabular-nums-mono">
-              {SCENARIOS.map((row) => (
-                <tr key={row.label} className="hover:bg-[#F8FAFC]">
+              {REWARD_EXAMPLES.map((row) => (
+                <tr key={row.stayUsd} className="hover:bg-[#F8FAFC]">
                   <td className="px-6 py-3.5 font-sans font-semibold text-[#0F172A]">
-                    {row.label}
+                    {isSpanish ? row.labelEs : row.labelEn}
                   </td>
-                  <td className="px-6 py-3.5 text-[#475569]">{row.gross}</td>
+                  <td className="px-6 py-3.5 text-[#475569]">{row.stayUsd}</td>
                   <td className="px-6 py-3.5 font-bold text-[#B45309]">
-                    {row.user}
+                    {row.rewardUsd}
                   </td>
-                  <td className="px-6 py-3.5 text-[#475569]">{row.cloud}</td>
-                  <td className="px-6 py-3.5 text-[#0F172A]">{row.founder}</td>
                 </tr>
               ))}
             </tbody>

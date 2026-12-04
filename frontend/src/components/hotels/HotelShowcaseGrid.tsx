@@ -318,6 +318,14 @@ export function HotelShowcaseGrid({
                     alt={`${hotel.name} in ${hotel.city}`}
                     className="w-full h-full object-cover"
                     loading="lazy"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = "true";
+                        img.src =
+                          "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80";
+                      }
+                    }}
                   />
 
                   <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[#0F172A] text-xs font-bold shadow-sm">

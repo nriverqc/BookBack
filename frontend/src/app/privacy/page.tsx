@@ -36,12 +36,11 @@ export default function PrivacyPolicyPage() {
             1. Information We Collect via Google OAuth
           </h2>
           <p>
-            BookBack uses Supabase Auth with Google OAuth requesting only basic
-            non-sensitive scopes (<code>openid</code>, <code>email</code>,{" "}
-            <code>profile</code>). We store your full name, email address,
-            preferred language/currency, and audited Clickwrap acceptance
-            timestamp solely to operate your Travel Credits Wallet and deliver
-            redeemed Gift Cards.
+            BookBack uses Google Sign-In requesting only basic profile information
+            (<code>openid</code>, <code>email</code>, <code>profile</code>). We
+            store your full name, email address, preferred language/currency, and
+            terms acceptance timestamp solely to operate your Travel Credits
+            Wallet and deliver redeemed Gift Cards.
           </p>
 
           <h2 className="font-display font-bold text-lg text-[#0F172A]">
@@ -49,10 +48,10 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p>
             When you choose an OTA (such as Klook, Agoda, Booking.com, Trip.com,
-            or Expedia), BookBack generates a pseudonymous tracking reference (
-            <code>sub_id</code>) to reconcile eligible partner commissions. When
-            you redeem a Gift Card, your email and locale are sent to Bitrefill
-            Personal API v2 strictly to issue and deliver your digital Gift Card.
+            or Expedia), BookBack generates a pseudonymous tracking reference to
+            reconcile eligible partner commissions. When you redeem a Gift Card,
+            your email and locale are sent to our digital gift card fulfillment
+            partner strictly to issue and deliver your Gift Card.
           </p>
 
           <h2 className="font-display font-bold text-lg text-[#0F172A]">

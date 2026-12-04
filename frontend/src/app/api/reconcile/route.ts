@@ -8,6 +8,10 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
+    if (!body?.userId) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
     const proxied = await proxyToRender("/api/reconcile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -53,12 +57,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const split = calculate6535Split(Number(body.grossCommissionUsd || 39));
-    return NextResponse.json({
-      split,
-      pendingBalanceUsd: split.userRewardUsd,
-      message: "Backend Render URL not connected yet; returned Edge 65/35 preview.",
-    });
+    return NextResponse.json(
+      { error: "Reconciliation service is unavailable" },
+      { status: 503 }
+    );
   } catch {
     return NextResponse.json(
       { error: "Reconciliation failed" },

@@ -91,11 +91,11 @@ async def unified_bootstrap(
             "FROM hotels_directory ORDER BY is_featured DESC, rating DESC"
         )
         otas = await conn.fetch(
-            "SELECT id, code, name, tp_campaign_id, tp_marker_id, tp_program_id, tp_trs_id, deeplink_template, base_commission_rate, is_active "
+            "SELECT id, code, name, deeplink_template, base_commission_rate, is_active "
             "FROM ota_providers WHERE is_active = TRUE AND code <> 'hotellook' ORDER BY id ASC"
         )
         giftcards = await conn.fetch(
-            "SELECT id, brand_name, category_group, country_code, currency, available_denominations, wholesale_discount_pct, instructions_i18n, image_url, is_active "
+            "SELECT id, brand_name, category_group, country_code, currency, available_denominations, instructions_i18n, image_url, is_active "
             "FROM giftcard_catalog WHERE is_active = TRUE"
         )
         settings_rows = await conn.fetch("SELECT key, value FROM system_settings")
@@ -118,11 +118,19 @@ async def unified_bootstrap(
                 prof = await conn.fetchrow("SELECT * FROM profiles WHERE email = LOWER($1)", email)
 
             if prof:
+                is_admin = str(prof["role"]) == "admin"
                 profile_data = {
-                    **dict(prof),
                     "id": str(prof["id"]),
+                    "email": prof["email"],
+                    "full_name": prof["full_name"],
+                    "role": str(prof["role"]),
+                    "country_code": prof["country_code"],
+                    "preferred_locale": prof["preferred_locale"],
+                    "preferred_currency": prof["preferred_currency"],
+                    "marketing_opt_in": bool(prof["marketing_opt_in"]),
                     "pending_balance_usd": float(prof["pending_balance_usd"]),
                     "available_balance_usd": float(prof["available_balance_usd"]),
+                    "terms_version": prof["terms_version"],
                 }
                 l_rows = await conn.fetch(
                     "SELECT id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n, created_at "
@@ -150,19 +158,22 @@ async def unified_bootstrap(
                     prof["id"],
                 )
                 for b in b_rows:
-                    bookings_data.append(
-                        {
-                            **dict(b),
-                            "id": str(b["id"]),
-                            "click_id": str(b["click_id"]) if b["click_id"] else None,
-                            "user_id": str(b["user_id"]),
-                            "booking_amount_usd": float(b["booking_amount_usd"]),
-                            "gross_commission_usd": float(b["gross_commission_usd"]),
-                            "user_reward_usd": float(b["user_reward_usd"]),
-                            "cloud_fund_usd": float(b["cloud_fund_usd"]),
-                            "net_profit_usd": float(b["net_profit_usd"]),
-                        }
-                    )
+                    booking_entry = {
+                        "id": str(b["id"]),
+                        "click_id": str(b["click_id"]) if b["click_id"] else None,
+                        "user_id": str(b["user_id"]),
+                        "external_booking_ref": b["external_booking_ref"],
+                        "booking_amount_usd": float(b["booking_amount_usd"]),
+                        "user_reward_usd": float(b["user_reward_usd"]),
+                        "status": str(b["status"]),
+                        "checkout_date": b["checkout_date"].isoformat() if b["checkout_date"] else None,
+                        "synced_at": b["synced_at"].isoformat() if b["synced_at"] else None,
+                    }
+                    if is_admin:
+                        booking_entry["gross_commission_usd"] = float(b["gross_commission_usd"])
+                        booking_entry["cloud_fund_usd"] = float(b["cloud_fund_usd"])
+                        booking_entry["net_profit_usd"] = float(b["net_profit_usd"])
+                    bookings_data.append(booking_entry)
 
                 o_rows = await conn.fetch(
                     """
@@ -184,7 +195,6 @@ async def unified_bootstrap(
                             "id": str(o["id"]),
                             "brand_name": o["brand_name"],
                             "face_value_usd": float(o["face_value_usd"]),
-                            "wholesale_cost_usd": float(o["wholesale_cost_usd"]),
                             "redemption_code": o["redemption_code"],
                             "redemption_pin": o["redemption_pin"],
                             "redemption_url": o["redemption_url"],
@@ -220,7 +230,6 @@ async def unified_bootstrap(
                 "country_code": g["country_code"],
                 "currency": g["currency"],
                 "available_denominations": denoms,
-                "wholesale_discount_pct": float(g["wholesale_discount_pct"]),
                 "instructions_i18n": instr,
                 "image_url": g["image_url"],
                 "is_active": g["is_active"],
@@ -260,7 +269,6 @@ async def unified_bootstrap(
         "rates": rates_map,
         "giftcards": giftcards_list,
         "categoryOrder": CATEGORY_ORDER,
-        "settings": {s["key"]: s["value"] for s in settings_rows},
         "socialProof": [
             {
                 "order_id": str(sp["order_id"]),
@@ -415,16 +423,38 @@ async def unified_profile(request: Request, payload: UnifiedProfilePayload):
 
     return {
         "profile": {
-            **dict(row),
             "id": str(row["id"]),
+            "email": row["email"],
+            "full_name": row["full_name"],
+            "role": str(row["role"]),
+            "country_code": row["country_code"],
+            "preferred_locale": row["preferred_locale"],
+            "preferred_currency": row["preferred_currency"],
+            "marketing_opt_in": bool(row["marketing_opt_in"]),
             "pending_balance_usd": float(row["pending_balance_usd"]),
             "available_balance_usd": float(row["available_balance_usd"]),
+            "terms_version": row["terms_version"],
         }
     }
 
 
 @router.post("/reconcile")
 async def unified_reconcile(payload: UnifiedReconcilePayload):
+    if not payload.userId:
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    pool = get_db_pool()
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database pool unavailable")
+
+    async with pool.acquire() as conn:
+        role = await conn.fetchval(
+            "SELECT role FROM profiles WHERE id = $1::uuid",
+            payload.userId,
+        )
+        if str(role) != "admin":
+            raise HTTPException(status_code=403, detail="Admin privileges required")
+
     if payload.mode == "travelpayouts_sync":
         if not settings.travelpayouts_api_token:
             raise HTTPException(status_code=400, detail="TRAVELPAYOUTS_API_TOKEN is not configured")
@@ -448,13 +478,6 @@ async def unified_reconcile(payload: UnifiedReconcilePayload):
                 "fetchedActions": len(actions) if isinstance(actions, list) else 0,
                 "message": f"Connected to Travelpayouts Finance API v2 ({len(actions) if isinstance(actions, list) else 0} actions returned).",
             }
-
-    if not payload.userId:
-        raise HTTPException(status_code=400, detail="userId is required")
-
-    pool = get_db_pool()
-    if pool is None:
-        raise HTTPException(status_code=503, detail="Database pool unavailable")
 
     async with pool.acquire() as conn:
         if payload.mode == "simulate_pending":

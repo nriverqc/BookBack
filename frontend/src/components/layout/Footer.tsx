@@ -73,8 +73,8 @@ export function Footer({ dict, onNavigate, onOpenLegal }: FooterProps) {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800 gap-2">
-          <span>© {new Date().getFullYear()} BookBack • Multi-Vertical Travel Rewards Architecture (Hotels → Flights → Cars → Activities)</span>
-          <span className="tabular-nums-mono text-[#F59E0B]">65/35 Real-Profit Model • USD Ledger</span>
+          <span>© {new Date().getFullYear()} BookBack</span>
+          <span className="tabular-nums-mono text-[#F59E0B]">{dict.giftcards.minRedeemNote}</span>
         </div>
       </div>
     </footer>

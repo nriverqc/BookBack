@@ -36,8 +36,8 @@ async def get_wallet(user_id: str):
         )
         bookings = await conn.fetch(
             """
-            SELECT id, external_booking_ref, booking_amount_usd, gross_commission_usd,
-                   user_reward_usd, cloud_fund_usd, net_profit_usd, status, checkout_date, synced_at
+            SELECT id, external_booking_ref, booking_amount_usd,
+                   user_reward_usd, status, checkout_date, synced_at
             FROM hotel_bookings
             WHERE user_id = $1::uuid
             ORDER BY synced_at DESC

@@ -15,12 +15,14 @@ async def get_catalog(country_code: str = Query(default="ALL")):
     async with pool.acquire() as conn:
         if country_code.upper() == "ALL":
             rows = await conn.fetch(
-                "SELECT * FROM giftcard_catalog WHERE is_active = TRUE"
+                "SELECT id, brand_name, category_group, country_code, currency, available_denominations, instructions_i18n, image_url, is_active "
+                "FROM giftcard_catalog WHERE is_active = TRUE"
             )
         else:
             rows = await conn.fetch(
                 """
-                SELECT * FROM giftcard_catalog
+                SELECT id, brand_name, category_group, country_code, currency, available_denominations, instructions_i18n, image_url, is_active
+                FROM giftcard_catalog
                 WHERE is_active = TRUE AND (country_code = $1 OR country_code = 'US')
                 """,
                 country_code.upper(),
@@ -86,7 +88,6 @@ async def redeem_giftcard(payload: RedeemGiftcardRequest):
     return {
         "order_id": str(row["order_id"]),
         "new_available_balance_usd": float(row["new_available_balance_usd"]),
-        "wholesale_cost_usd": float(row["wholesale_cost_usd"]),
         "status": row["order_status_out"],
         "redemption_code": fulfillment["redemption_code"],
         "redemption_pin": fulfillment["redemption_pin"],

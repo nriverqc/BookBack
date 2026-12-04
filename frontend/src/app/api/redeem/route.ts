@@ -20,8 +20,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
-        error:
-          "Configure NEXT_PUBLIC_API_BASE_URL pointing to your Render FastAPI backend to execute atomic PostgreSQL gift card redemptions.",
+        error: "Gift card redemption service is temporarily unavailable. Please try again later.",
       },
       { status: 503 }
     );

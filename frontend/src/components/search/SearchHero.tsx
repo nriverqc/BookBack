@@ -275,9 +275,7 @@ export function SearchHero({
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2 text-xs text-[#475569]">
               <span className="inline-block w-2 h-2 rounded-full bg-[#F59E0B]" />
-              <span>
-                Klook Official Partner Active • Multi-OTA Comparator • Zero Hotellook
-              </span>
+              <span>{dict.hero.badge}</span>
             </div>
             <button
               type="submit"

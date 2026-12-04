@@ -43,7 +43,7 @@ export default function TermsPage() {
           </p>
 
           <h2 className="font-display font-bold text-lg text-[#0F172A]">
-            2. Non-Withdrawable Travel Credits (65/35 Model)
+            2. Non-Withdrawable Travel Credits
           </h2>
           <p>
             BookBack shares 35% of the verified net affiliate commission in USD

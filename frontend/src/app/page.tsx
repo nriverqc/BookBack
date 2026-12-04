@@ -52,6 +52,7 @@ interface UserProfileState {
   id: string;
   email: string;
   full_name: string;
+  role?: string;
   country_code: string;
   preferred_locale: LocaleCode;
   preferred_currency: CurrencyCode;
@@ -215,6 +216,7 @@ export default function BookBackHomePage() {
           id: user.id,
           email: user.email!,
           full_name: fullName,
+          role: prev?.role ?? "traveler",
           country_code: prev?.country_code ?? "CO",
           preferred_locale: savedLocale || "es-CO",
           preferred_currency: savedCurrency || "USD",
@@ -229,7 +231,7 @@ export default function BookBackHomePage() {
           const { data: dbProfile } = await supabase
             .from("profiles")
             .select(
-              "id, email, full_name, country_code, preferred_locale, preferred_currency, marketing_opt_in, pending_balance_usd, available_balance_usd, terms_version"
+              "id, email, full_name, role, country_code, preferred_locale, preferred_currency, marketing_opt_in, pending_balance_usd, available_balance_usd, terms_version"
             )
             .eq("id", user.id)
             .maybeSingle();
@@ -499,7 +501,7 @@ export default function BookBackHomePage() {
                   <div className="space-y-1.5 max-w-2xl">
                     <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F59E0B] uppercase tracking-wide">
                       <Gift size={14} strokeWidth={1.75} />
-                      <span>Bitrefill Gift Cards • USD Ledger</span>
+                      <span>{dict.nav.giftcards}</span>
                     </div>
                     <h2 className="font-display font-bold text-xl sm:text-2xl">
                       {dict.giftcards.title}
@@ -547,7 +549,6 @@ export default function BookBackHomePage() {
             />
           )}
 
-          {/* DEDICATED VIEW 3: MY WALLET (65/35 USD LEDGER) */}
           {activeSection === "wallet" && (
             <WalletSection
               dict={dict}
@@ -561,12 +562,17 @@ export default function BookBackHomePage() {
               onSyncTravelpayouts={handleSyncTravelpayouts}
               onRequireAuth={() => setProfileModalOpen(true)}
               onGoToGiftCards={() => handleNavigate("giftcards")}
+              onExploreHotels={() => handleNavigate("hotels")}
             />
           )}
 
-          {/* DEDICATED VIEW 4: HOW IT WORKS & 65/35 TRANSPARENCY */}
+          {/* DEDICATED VIEW 4: HOW IT WORKS & REWARD TRANSPARENCY */}
           {activeSection === "how-it-works" && (
-            <HowItWorksSection dict={dict} onNavigate={handleNavigate} />
+            <HowItWorksSection
+              dict={dict}
+              locale={locale}
+              onNavigate={handleNavigate}
+            />
           )}
         </main>
 
