@@ -213,7 +213,7 @@ export const INITIAL_OTAS: SeedOta[] = [
     deeplink_template:
       "https://www.agoda.com/search?textToSearch={hotel_query}&checkIn={check_in}&checkOut={check_out}&adults={adults}&children={children}&rooms={rooms}",
     base_commission_rate: 0.042,
-    is_active: true,
+    is_active: false,
   },
   {
     id: 3,
@@ -222,7 +222,7 @@ export const INITIAL_OTAS: SeedOta[] = [
     deeplink_template:
       "https://www.booking.com/searchresults.html?ss={hotel_query}&checkin={check_in}&checkout={check_out}&group_adults={adults}&group_children={children}&no_rooms={rooms}",
     base_commission_rate: 0.035,
-    is_active: true,
+    is_active: false,
   },
   {
     id: 4,
@@ -231,7 +231,7 @@ export const INITIAL_OTAS: SeedOta[] = [
     deeplink_template:
       "https://www.trip.com/hotels/list?keyword={hotel_query}&checkIn={check_in}&checkOut={check_out}&adult={adults}&children={children}&room={rooms}",
     base_commission_rate: 0.038,
-    is_active: true,
+    is_active: false,
   },
   {
     id: 5,
@@ -240,7 +240,7 @@ export const INITIAL_OTAS: SeedOta[] = [
     deeplink_template:
       "https://www.expedia.com/Hotel-Search?destination={hotel_query}&startDate={check_in}&endDate={check_out}&adults={adults}&rooms={rooms}",
     base_commission_rate: 0.03,
-    is_active: true,
+    is_active: false,
   },
 ];
 

@@ -81,6 +81,7 @@ export default function BookBackHomePage() {
   const [giftcards, setGiftcards] =
     useState<GiftcardProduct[]>(INITIAL_GIFTCARDS);
   const [socialProof, setSocialProof] = useState<SocialProofEvent[]>([]);
+  const [sandboxMode, setSandboxMode] = useState<boolean>(true);
   const [userProfile, setUserProfile] = useState<UserProfileState | null>(null);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [orders, setOrders] = useState<GiftcardOrderRecord[]>([]);
@@ -168,6 +169,7 @@ export default function BookBackHomePage() {
           setGiftcards(data.giftcards);
         }
         setSocialProof(data.socialProof ?? []);
+        if (typeof data.sandboxMode === "boolean") setSandboxMode(data.sandboxMode);
         if (data.profile) setUserProfile(data.profile);
         setLedger(data.ledger ?? []);
         setOrders(data.orders ?? []);
@@ -416,7 +418,9 @@ export default function BookBackHomePage() {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || err.error || "Simulation failed");
     }
+    const data = await res.json();
     await loadBootstrap({ userId: userProfile.id });
+    return data.message;
   };
 
   const handleConfirmCheckout = async () => {
@@ -434,7 +438,29 @@ export default function BookBackHomePage() {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || err.error || "Confirmation failed");
     }
+    const data = await res.json();
     await loadBootstrap({ userId: userProfile.id });
+    return data.message;
+  };
+
+  const handleResetSandbox = async () => {
+    if (!userProfile) return;
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch("/api/reconcile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify({
+        mode: "reset_sandbox",
+        userId: userProfile.id,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || err.error || "Sandbox reset failed");
+    }
+    const data = await res.json();
+    await loadBootstrap({ userId: userProfile.id });
+    return data.message;
   };
 
   const handleSyncTravelpayouts = async () => {
@@ -578,9 +604,11 @@ export default function BookBackHomePage() {
               rates={rates}
               userProfile={userProfile}
               ledger={ledger}
+              sandboxMode={sandboxMode}
               onSimulateBooking={handleSimulateBooking}
               onConfirmCheckout={handleConfirmCheckout}
               onSyncTravelpayouts={handleSyncTravelpayouts}
+              onResetSandbox={handleResetSandbox}
               onRequireAuth={() => setProfileModalOpen(true)}
               onGoToGiftCards={() => handleNavigate("giftcards")}
               onExploreHotels={() => handleNavigate("hotels")}

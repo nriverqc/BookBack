@@ -90,6 +90,7 @@ async def reconcile_single_booking(
     gross_commission_usd: float,
     status: str,
     checkout_date: date,
+    is_sandbox: bool = False,
 ) -> Dict[str, Any]:
     split = calculate_65_35_split(gross_commission_usd)
     user_reward = split["user_reward_usd"]
@@ -117,8 +118,8 @@ async def reconcile_single_booking(
                 INSERT INTO hotel_bookings (
                     click_id, user_id, external_booking_ref, booking_amount_usd,
                     gross_commission_usd, user_reward_usd, cloud_fund_usd, net_profit_usd,
-                    status, checkout_date
-                ) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9::booking_status, $10)
+                    status, checkout_date, is_sandbox
+                ) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9::booking_status, $10, $11)
                 RETURNING id
                 """,
                 click_id,
@@ -131,6 +132,7 @@ async def reconcile_single_booking(
                 net_profit,
                 status,
                 checkout_date,
+                is_sandbox,
             )
             booking_id = booking_row["id"]
 
@@ -166,8 +168,8 @@ async def reconcile_single_booking(
             )
             await conn.execute(
                 """
-                INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n)
-                VALUES ($1::uuid, $2::ledger_tx_type, $3, $4, $5, $6::jsonb)
+                INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n, is_sandbox)
+                VALUES ($1::uuid, $2::ledger_tx_type, $3, $4, $5, $6::jsonb, $7)
                 """,
                 user_id,
                 tx_type,
@@ -175,6 +177,7 @@ async def reconcile_single_booking(
                 user_reward if status != "cancelled" else 0.0,
                 bal_after,
                 json.dumps(desc),
+                is_sandbox,
             )
         else:
             prev_status = str(existing["status"])

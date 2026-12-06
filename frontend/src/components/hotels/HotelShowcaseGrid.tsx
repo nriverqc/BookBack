@@ -243,7 +243,7 @@ export function HotelShowcaseGrid({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredHotels.map((hotel) => {
-            const safeOtas = otas.filter((o) => o.code !== "hotellook");
+            const safeOtas = otas.filter((o) => o.is_active && o.code !== "hotellook");
             const offers = safeOtas
               .map((ota) => {
                 const multiplier = OTA_MULTIPLIERS[ota.code] ?? 1.06;
@@ -390,8 +390,12 @@ export function HotelShowcaseGrid({
                     </div>
                   </div>
 
-                  {/* 2x2 Grid of Individual Clickable OTA Cards (Matches Reference Layout) */}
-                  <div className="grid grid-cols-2 gap-2.5">
+                  {/* Responsive Grid of Active Tracked OTA Cards */}
+                  <div
+                    className={`grid gap-2.5 ${
+                      visibleOffers.length === 1 ? "grid-cols-1" : "grid-cols-2"
+                    }`}
+                  >
                     {visibleOffers.map((offer, idx) => {
                       const isBestPrice = idx === 0;
                       const brandColor =

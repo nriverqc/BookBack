@@ -241,6 +241,7 @@ async def unified_bootstrap(
 
     return {
         "detectedCountry": cf_country,
+        "sandboxMode": settings.bitrefill_env.lower() != "production",
         "hotels": [
             {
                 "id": str(h["id"]),
@@ -479,7 +480,7 @@ async def unified_reconcile(
 
     async with pool.acquire() as conn:
         if payload.mode == "simulate_pending":
-            ext_ref = f"TP-KLOOK-{int(datetime.now(timezone.utc).timestamp() * 1000)}"
+            ext_ref = f"TP-KLOOK-SANDBOX-{int(datetime.now(timezone.utc).timestamp() * 1000)}"
             checkout = date.today() + timedelta(days=7)
             res = await reconcile_single_booking(
                 conn=conn,
@@ -490,6 +491,7 @@ async def unified_reconcile(
                 gross_commission_usd=payload.grossCommissionUsd,
                 status="pending",
                 checkout_date=checkout,
+                is_sandbox=True,
             )
             split = calculate_65_35_split(payload.grossCommissionUsd)
             return {
@@ -500,16 +502,17 @@ async def unified_reconcile(
                     "netProfitUsd": split["net_profit_usd"],
                 },
                 "pendingBalanceUsd": res["pending_balance_usd"],
+                "message": f"Sandbox booking simulated (+${split['user_reward_usd']:.2f} USD pending).",
             }
 
         if payload.mode == "confirm_checkout":
             async with conn.transaction():
                 pending_rows = await conn.fetch(
-                    "SELECT id, external_booking_ref, user_reward_usd FROM hotel_bookings WHERE user_id = $1::uuid AND status = 'pending'",
+                    "SELECT id, external_booking_ref, user_reward_usd, is_sandbox FROM hotel_bookings WHERE user_id = $1::uuid AND status = 'pending'",
                     target_user_id,
                 )
                 if not pending_rows:
-                    return {"releasedCount": 0, "releasedAmountUsd": 0}
+                    return {"releasedCount": 0, "releasedAmountUsd": 0, "message": "No pending bookings to release."}
 
                 prof = await conn.fetchrow(
                     "SELECT pending_balance_usd, available_balance_usd FROM profiles WHERE id = $1::uuid FOR UPDATE",
@@ -529,8 +532,8 @@ async def unified_reconcile(
                     )
                     await conn.execute(
                         """
-                        INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n)
-                        VALUES ($1::uuid, 'booking_confirmed', $2, $3, $4, $5::jsonb)
+                        INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n, is_sandbox)
+                        VALUES ($1::uuid, 'booking_confirmed', $2, $3, $4, $5::jsonb, $6)
                         """,
                         target_user_id,
                         b["id"],
@@ -542,6 +545,7 @@ async def unified_reconcile(
                                 "es": f"Saldo liberado tras check-in/check-out verificado ({b['external_booking_ref']})",
                             }
                         ),
+                        bool(b["is_sandbox"]),
                     )
 
                 await conn.execute(
@@ -556,6 +560,58 @@ async def unified_reconcile(
                     "releasedAmountUsd": total_release,
                     "pendingBalanceUsd": new_pending,
                     "availableBalanceUsd": new_available,
+                    "message": f"Released ${total_release:.2f} USD to available balance.",
+                }
+
+        if payload.mode == "reset_sandbox":
+            async with conn.transaction():
+                await conn.fetchrow(
+                    "SELECT id FROM profiles WHERE id = $1::uuid FOR UPDATE",
+                    target_user_id,
+                )
+                await conn.execute(
+                    "DELETE FROM wallet_ledger WHERE user_id = $1::uuid AND is_sandbox = TRUE",
+                    target_user_id,
+                )
+                await conn.execute(
+                    "DELETE FROM giftcard_orders WHERE user_id = $1::uuid AND is_sandbox = TRUE",
+                    target_user_id,
+                )
+                await conn.execute(
+                    "DELETE FROM hotel_bookings WHERE user_id = $1::uuid AND is_sandbox = TRUE",
+                    target_user_id,
+                )
+                await conn.execute(
+                    "DELETE FROM affiliate_clicks WHERE user_id = $1::uuid AND is_sandbox = TRUE",
+                    target_user_id,
+                )
+
+                real_pending = await conn.fetchval(
+                    "SELECT COALESCE(SUM(user_reward_usd), 0) FROM hotel_bookings WHERE user_id = $1::uuid AND status = 'pending' AND is_sandbox = FALSE",
+                    target_user_id,
+                )
+                real_credits = await conn.fetchval(
+                    "SELECT COALESCE(SUM(user_reward_usd), 0) FROM hotel_bookings WHERE user_id = $1::uuid AND status IN ('approved', 'paid') AND is_sandbox = FALSE",
+                    target_user_id,
+                )
+                real_spent = await conn.fetchval(
+                    "SELECT COALESCE(SUM(face_value_usd), 0) FROM giftcard_orders WHERE user_id = $1::uuid AND status <> 'failed' AND is_sandbox = FALSE",
+                    target_user_id,
+                )
+                clean_pending = max(0.0, round(float(real_pending or 0), 2))
+                clean_available = max(0.0, round(float(real_credits or 0) - float(real_spent or 0), 2))
+
+                await conn.execute(
+                    "UPDATE profiles SET pending_balance_usd = $1, available_balance_usd = $2 WHERE id = $3::uuid",
+                    clean_pending,
+                    clean_available,
+                    target_user_id,
+                )
+
+                return {
+                    "pendingBalanceUsd": clean_pending,
+                    "availableBalanceUsd": clean_available,
+                    "message": "Sandbox test data cleared. Account balances restored to production state.",
                 }
 
     raise HTTPException(status_code=400, detail="Unsupported reconcile mode")
@@ -575,6 +631,7 @@ async def unified_redeem(
 
     reservation_invoice_id = f"brf_res_{uuid.uuid4().hex[:16]}"
     recipient_email = current_user.email
+    is_sandbox = settings.bitrefill_env.lower() != "production"
 
     # Phase 1 (Atomic Reserve): Lock row & deduct balance BEFORE calling external Bitrefill API
     async with pool.acquire() as conn:
@@ -583,7 +640,7 @@ async def unified_redeem(
                 """
                 SELECT * FROM public.redeem_giftcard(
                     $1::uuid, $2::varchar, $3::numeric, $4::varchar, $5::varchar,
-                    $6::varchar, NULL, NULL, NULL, 'processing'::order_status
+                    $6::varchar, NULL, NULL, NULL, 'processing'::order_status, $7::boolean
                 )
                 """,
                 current_user.id,
@@ -592,6 +649,7 @@ async def unified_redeem(
                 recipient_email,
                 payload.userLocale,
                 reservation_invoice_id,
+                is_sandbox,
             )
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -629,8 +687,8 @@ async def unified_redeem(
                 )
                 await conn.execute(
                     """
-                    INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n)
-                    VALUES ($1::uuid, 'admin_adjustment', $2, $3, $4, $5::jsonb)
+                    INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n, is_sandbox)
+                    VALUES ($1::uuid, 'admin_adjustment', $2, $3, $4, $5::jsonb, $6)
                     """,
                     current_user.id,
                     order_id,
@@ -642,6 +700,7 @@ async def unified_redeem(
                             "es": "Reembolso automático: proveedor de Gift Card no disponible temporalmente",
                         }
                     ),
+                    is_sandbox,
                 )
         raise HTTPException(
             status_code=502,

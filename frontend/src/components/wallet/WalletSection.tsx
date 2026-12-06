@@ -8,6 +8,7 @@ import {
   Info,
   RefreshCw,
   Gift,
+  Trash2,
 } from "lucide-react";
 import type { Dictionary, LocaleCode } from "@/i18n/dictionaries";
 import { formatMoney, type CurrencyCode, type ExchangeRateMap } from "@/lib/finance";
@@ -33,9 +34,11 @@ interface WalletSectionProps {
     available_balance_usd: number;
   } | null;
   ledger: LedgerEntry[];
-  onSimulateBooking: () => Promise<void>;
-  onConfirmCheckout: () => Promise<void>;
+  sandboxMode?: boolean;
+  onSimulateBooking: () => Promise<string | void>;
+  onConfirmCheckout: () => Promise<string | void>;
   onSyncTravelpayouts: () => Promise<string>;
+  onResetSandbox?: () => Promise<string | void>;
   onRequireAuth: () => void;
   onGoToGiftCards: () => void;
   onExploreHotels?: () => void;
@@ -48,9 +51,11 @@ export function WalletSection({
   rates,
   userProfile,
   ledger,
+  sandboxMode = true,
   onSimulateBooking,
   onConfirmCheckout,
   onSyncTravelpayouts,
+  onResetSandbox,
   onRequireAuth,
   onGoToGiftCards,
   onExploreHotels,
@@ -58,17 +63,22 @@ export function WalletSection({
   const [showPopover, setShowPopover] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const availableUsd = userProfile?.available_balance_usd ?? 0;
   const pendingUsd = userProfile?.pending_balance_usd ?? 0;
   const shortLang = locale.slice(0, 2);
+  const isSpanish = locale.startsWith("es");
 
   const runAction = async (key: string, fn: () => Promise<unknown>) => {
     setBusyAction(key);
     setSyncMessage(null);
+    setErrorMsg(null);
     try {
       const res = await fn();
       if (typeof res === "string") setSyncMessage(res);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Action failed");
     } finally {
       setBusyAction(null);
     }
@@ -175,9 +185,16 @@ export function WalletSection({
         <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <span className="inline-block px-2 py-0.5 rounded bg-[#0F172A] text-[#F59E0B] text-[10px] font-bold uppercase tracking-wider mb-1">
-                Admin
-              </span>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="inline-block px-2 py-0.5 rounded bg-[#0F172A] text-[#F59E0B] text-[10px] font-bold uppercase tracking-wider">
+                  Admin
+                </span>
+                {sandboxMode && (
+                  <span className="inline-block px-2 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#F59E0B]/40 text-[10px] font-bold uppercase tracking-wider">
+                    {isSpanish ? "Modo Sandbox Aislado" : "Isolated Sandbox Mode"}
+                  </span>
+                )}
+              </div>
               <h3 className="font-display font-bold text-base text-[#0F172A]">
                 {dict.wallet.simulatorTitle}
               </h3>
@@ -213,11 +230,28 @@ export function WalletSection({
               <RefreshCw size={14} strokeWidth={1.75} />
               <span>{dict.wallet.syncTravelpayoutsBtn}</span>
             </button>
+
+            {onResetSandbox && (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => runAction("reset", onResetSandbox)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#DC2626]/40 bg-white hover:bg-[#FEE2E2] disabled:opacity-50 text-[#DC2626] text-xs font-semibold transition-colors"
+              >
+                <Trash2 size={14} strokeWidth={1.75} />
+                <span>{isSpanish ? "Limpiar datos Sandbox" : "Reset Sandbox Data"}</span>
+              </button>
+            )}
           </div>
 
           {syncMessage && (
             <p className="text-xs font-medium text-[#15803D] bg-[#DCFCE7] px-3 py-2 rounded-lg">
               {syncMessage}
+            </p>
+          )}
+          {errorMsg && (
+            <p className="text-xs font-medium text-[#DC2626] bg-[#FEE2E2] px-3 py-2 rounded-lg">
+              {errorMsg}
             </p>
           )}
         </div>
