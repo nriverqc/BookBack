@@ -4,10 +4,11 @@ import json
 from typing import Any, Dict, Optional
 import uuid
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 import httpx
 from pydantic import BaseModel, EmailStr
 
+from ..auth import AuthUser, get_current_user, get_optional_user, require_admin
 from ..config import settings
 from ..database import get_db_pool
 from ..services.bitrefill_service import CATEGORY_ORDER, create_bitrefill_order
@@ -68,8 +69,7 @@ class UnifiedRedeemPayload(BaseModel):
 @router.get("/bootstrap")
 async def unified_bootstrap(
     request: Request,
-    userId: Optional[str] = Query(default=None),
-    email: Optional[str] = Query(default=None),
+    current_user: Optional[AuthUser] = Depends(get_optional_user),
 ):
     pool = get_db_pool()
     if pool is None:
@@ -111,11 +111,8 @@ async def unified_bootstrap(
         bookings_data = []
         orders_data = []
 
-        if userId or email:
-            if userId:
-                prof = await conn.fetchrow("SELECT * FROM profiles WHERE id = $1::uuid", userId)
-            else:
-                prof = await conn.fetchrow("SELECT * FROM profiles WHERE email = LOWER($1)", email)
+        if current_user:
+            prof = await conn.fetchrow("SELECT * FROM profiles WHERE id = $1::uuid", current_user.id)
 
             if prof:
                 is_admin = str(prof["role"]) == "admin"
@@ -287,7 +284,10 @@ async def unified_bootstrap(
 
 
 @router.post("/clicks")
-async def unified_clicks(payload: UnifiedClickPayload):
+async def unified_clicks(
+    payload: UnifiedClickPayload,
+    current_user: Optional[AuthUser] = Depends(get_optional_user),
+):
     pool = get_db_pool()
     if pool is None:
         raise HTTPException(status_code=503, detail="Database pool unavailable")
@@ -306,10 +306,10 @@ async def unified_clicks(payload: UnifiedClickPayload):
         click_id = str(uuid.uuid4())
         persisted = False
 
-        if payload.userId:
+        if current_user:
             exists = await conn.fetchval(
                 "SELECT id FROM profiles WHERE id = $1::uuid",
-                payload.userId,
+                current_user.id,
             )
             if exists:
                 row = await conn.fetchrow(
@@ -321,7 +321,7 @@ async def unified_clicks(payload: UnifiedClickPayload):
                     ) VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8, $9, $10, $11, $12)
                     RETURNING id
                     """,
-                    payload.userId,
+                    current_user.id,
                     ota["id"],
                     payload.hotelId,
                     payload.hotelName,
@@ -371,7 +371,11 @@ async def unified_clicks(payload: UnifiedClickPayload):
 
 
 @router.post("/profile")
-async def unified_profile(request: Request, payload: UnifiedProfilePayload):
+async def unified_profile(
+    request: Request,
+    payload: UnifiedProfilePayload,
+    current_user: AuthUser = Depends(get_current_user),
+):
     if not payload.termsAccepted:
         raise HTTPException(status_code=400, detail="Clickwrap terms acceptance is required")
 
@@ -394,11 +398,11 @@ async def unified_profile(request: Request, payload: UnifiedProfilePayload):
                 terms_accepted_at, terms_version, registration_ip_hash,
                 marketing_opt_in, marketing_opt_in_at
             ) VALUES (
-                COALESCE($1::uuid, gen_random_uuid()),
+                $1::uuid,
                 LOWER($2), $3, UPPER($4), $5, UPPER($6),
                 NOW(), $7, $8, $9, CASE WHEN $9 THEN NOW() ELSE NULL END
             )
-            ON CONFLICT (email) DO UPDATE SET
+            ON CONFLICT (id) DO UPDATE SET
                 full_name = EXCLUDED.full_name,
                 country_code = EXCLUDED.country_code,
                 preferred_locale = EXCLUDED.preferred_locale,
@@ -410,8 +414,8 @@ async def unified_profile(request: Request, payload: UnifiedProfilePayload):
                 END
             RETURNING *
             """,
-            payload.id,
-            payload.email,
+            current_user.id,
+            current_user.email,
             payload.fullName.strip()[:150],
             payload.countryCode[:2],
             payload.preferredLocale,
@@ -439,21 +443,15 @@ async def unified_profile(request: Request, payload: UnifiedProfilePayload):
 
 
 @router.post("/reconcile")
-async def unified_reconcile(payload: UnifiedReconcilePayload):
-    if not payload.userId:
-        raise HTTPException(status_code=401, detail="Authentication required")
+async def unified_reconcile(
+    payload: UnifiedReconcilePayload,
+    admin_user: AuthUser = Depends(require_admin),
+):
+    target_user_id = payload.userId or admin_user.id
 
     pool = get_db_pool()
     if pool is None:
         raise HTTPException(status_code=503, detail="Database pool unavailable")
-
-    async with pool.acquire() as conn:
-        role = await conn.fetchval(
-            "SELECT role FROM profiles WHERE id = $1::uuid",
-            payload.userId,
-        )
-        if str(role) != "admin":
-            raise HTTPException(status_code=403, detail="Admin privileges required")
 
     if payload.mode == "travelpayouts_sync":
         if not settings.travelpayouts_api_token:
@@ -485,7 +483,7 @@ async def unified_reconcile(payload: UnifiedReconcilePayload):
             checkout = date.today() + timedelta(days=7)
             res = await reconcile_single_booking(
                 conn=conn,
-                user_id=payload.userId,
+                user_id=target_user_id,
                 click_id=payload.clickId,
                 external_booking_ref=ext_ref,
                 booking_amount_usd=payload.bookingAmountUsd,
@@ -508,14 +506,14 @@ async def unified_reconcile(payload: UnifiedReconcilePayload):
             async with conn.transaction():
                 pending_rows = await conn.fetch(
                     "SELECT id, external_booking_ref, user_reward_usd FROM hotel_bookings WHERE user_id = $1::uuid AND status = 'pending'",
-                    payload.userId,
+                    target_user_id,
                 )
                 if not pending_rows:
                     return {"releasedCount": 0, "releasedAmountUsd": 0}
 
                 prof = await conn.fetchrow(
                     "SELECT pending_balance_usd, available_balance_usd FROM profiles WHERE id = $1::uuid FOR UPDATE",
-                    payload.userId,
+                    target_user_id,
                 )
                 if not prof:
                     raise HTTPException(status_code=404, detail="Profile not found")
@@ -534,7 +532,7 @@ async def unified_reconcile(payload: UnifiedReconcilePayload):
                         INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n)
                         VALUES ($1::uuid, 'booking_confirmed', $2, $3, $4, $5::jsonb)
                         """,
-                        payload.userId,
+                        target_user_id,
                         b["id"],
                         float(b["user_reward_usd"]),
                         new_available,
@@ -550,7 +548,7 @@ async def unified_reconcile(payload: UnifiedReconcilePayload):
                     "UPDATE profiles SET pending_balance_usd = $1, available_balance_usd = $2 WHERE id = $3::uuid",
                     new_pending,
                     new_available,
-                    payload.userId,
+                    target_user_id,
                 )
 
                 return {
@@ -564,7 +562,10 @@ async def unified_reconcile(payload: UnifiedReconcilePayload):
 
 
 @router.post("/redeem")
-async def unified_redeem(payload: UnifiedRedeemPayload):
+async def unified_redeem(
+    payload: UnifiedRedeemPayload,
+    current_user: AuthUser = Depends(get_current_user),
+):
     if payload.faceValueUsd < 10:
         raise HTTPException(status_code=400, detail="Minimum Gift Card redemption is $10.00 USD")
 
@@ -572,52 +573,107 @@ async def unified_redeem(payload: UnifiedRedeemPayload):
     if pool is None:
         raise HTTPException(status_code=503, detail="Database pool unavailable")
 
-    async with pool.acquire() as conn:
-        avail = await conn.fetchval(
-            "SELECT available_balance_usd FROM profiles WHERE id = $1::uuid",
-            payload.userId,
-        )
-        if avail is None:
-            raise HTTPException(status_code=404, detail="Traveler profile not found")
-        if float(avail) < payload.faceValueUsd:
-            raise HTTPException(status_code=400, detail="Insufficient available Travel Credits for this Gift Card")
+    reservation_invoice_id = f"brf_res_{uuid.uuid4().hex[:16]}"
+    recipient_email = current_user.email
 
-    fulfillment = await create_bitrefill_order(
-        product_id=payload.productId,
-        face_value_usd=payload.faceValueUsd,
-        recipient_email=payload.recipientEmail,
-        user_locale=payload.userLocale,
-    )
-
+    # Phase 1 (Atomic Reserve): Lock row & deduct balance BEFORE calling external Bitrefill API
     async with pool.acquire() as conn:
         try:
-            row = await conn.fetchrow(
+            reserved = await conn.fetchrow(
                 """
                 SELECT * FROM public.redeem_giftcard(
                     $1::uuid, $2::varchar, $3::numeric, $4::varchar, $5::varchar,
-                    $6::varchar, $7::text, $8::varchar, $9::text, $10::order_status
+                    $6::varchar, NULL, NULL, NULL, 'processing'::order_status
                 )
                 """,
-                payload.userId,
+                current_user.id,
                 payload.productId,
                 payload.faceValueUsd,
-                payload.recipientEmail,
+                recipient_email,
                 payload.userLocale,
-                fulfillment["bitrefill_invoice_id"],
-                fulfillment["redemption_code"],
-                fulfillment["redemption_pin"],
-                fulfillment["redemption_url"],
-                fulfillment["status"],
+                reservation_invoice_id,
             )
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    order_id = reserved["order_id"]
+
+    # Phase 2 (External Fulfillment): Call Bitrefill after DB balance is safely reserved
+    try:
+        fulfillment = await create_bitrefill_order(
+            product_id=payload.productId,
+            face_value_usd=payload.faceValueUsd,
+            recipient_email=recipient_email,
+            user_locale=payload.userLocale,
+        )
+    except Exception as exc:
+        # Phase 2 Compensating Rollback: Refund reserved balance if Bitrefill fails
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                prof = await conn.fetchrow(
+                    "SELECT available_balance_usd FROM profiles WHERE id = $1::uuid FOR UPDATE",
+                    current_user.id,
+                )
+                refunded_bal = round(
+                    float(prof["available_balance_usd"] if prof else 0.0) + float(payload.faceValueUsd),
+                    2,
+                )
+                await conn.execute(
+                    "UPDATE profiles SET available_balance_usd = $1 WHERE id = $2::uuid",
+                    refunded_bal,
+                    current_user.id,
+                )
+                await conn.execute(
+                    "UPDATE giftcard_orders SET status = 'failed'::order_status WHERE id = $1",
+                    order_id,
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n)
+                    VALUES ($1::uuid, 'admin_adjustment', $2, $3, $4, $5::jsonb)
+                    """,
+                    current_user.id,
+                    order_id,
+                    float(payload.faceValueUsd),
+                    refunded_bal,
+                    json.dumps(
+                        {
+                            "en": "Automatic refund: Gift Card provider temporarily unavailable",
+                            "es": "Reembolso automático: proveedor de Gift Card no disponible temporalmente",
+                        }
+                    ),
+                )
+        raise HTTPException(
+            status_code=502,
+            detail="Gift card fulfillment provider failed. Your balance has been refunded.",
+        ) from exc
+
+    # Phase 3 (Finalize Order): Persist delivered code/pin/url
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """
+            UPDATE giftcard_orders
+            SET bitrefill_invoice_id = COALESCE($2, bitrefill_invoice_id),
+                redemption_code = $3,
+                redemption_pin = $4,
+                redemption_url = $5,
+                status = $6::order_status
+            WHERE id = $1
+            """,
+            order_id,
+            fulfillment.get("bitrefill_invoice_id"),
+            fulfillment.get("redemption_code"),
+            fulfillment.get("redemption_pin"),
+            fulfillment.get("redemption_url"),
+            fulfillment.get("status", "processing"),
+        )
+
     return {
-        "orderId": str(row["order_id"]),
-        "newAvailableBalanceUsd": float(row["new_available_balance_usd"]),
-        "wholesaleCostUsd": float(row["wholesale_cost_usd"]),
-        "status": str(row["order_status_out"]),
-        "redemptionCode": fulfillment["redemption_code"],
-        "redemptionPin": fulfillment["redemption_pin"],
-        "redemptionUrl": fulfillment["redemption_url"],
+        "orderId": str(order_id),
+        "newAvailableBalanceUsd": float(reserved["new_available_balance_usd"]),
+        "wholesaleCostUsd": float(reserved["wholesale_cost_usd"]),
+        "status": str(fulfillment.get("status", "processing")),
+        "redemptionCode": fulfillment.get("redemption_code"),
+        "redemptionPin": fulfillment.get("redemption_pin"),
+        "redemptionUrl": fulfillment.get("redemption_url"),
     }

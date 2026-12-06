@@ -19,11 +19,16 @@ export async function GET(req: NextRequest) {
       null;
 
     const qs = req.nextUrl?.searchParams?.toString() || "";
+    const authHeader = req.headers.get("authorization");
+    const forwardHeaders: Record<string, string> = {};
+    if (cfCountry) forwardHeaders["CF-IPCountry"] = cfCountry;
+    if (authHeader) forwardHeaders["Authorization"] = authHeader;
+
     const proxied = await proxyToRender(
       `/api/bootstrap${qs ? `?${qs}` : ""}`,
       {
         method: "GET",
-        headers: cfCountry ? { "CF-IPCountry": cfCountry } : {},
+        headers: forwardHeaders,
       }
     );
 

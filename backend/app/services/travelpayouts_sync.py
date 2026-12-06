@@ -209,6 +209,33 @@ async def reconcile_single_booking(
                         }
                     ),
                 )
+            elif prev_status == "pending" and status == "cancelled":
+                pending_bal = max(0.0, round(pending_bal - prev_reward, 2))
+                await conn.execute(
+                    "UPDATE hotel_bookings SET status = 'cancelled'::booking_status, synced_at = NOW() WHERE id = $1",
+                    existing["id"],
+                )
+                await conn.execute(
+                    "UPDATE profiles SET pending_balance_usd = $1 WHERE id = $2::uuid",
+                    pending_bal,
+                    user_id,
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO wallet_ledger (user_id, transaction_type, reference_id, amount_usd, balance_after_usd, description_i18n)
+                    VALUES ($1::uuid, 'booking_cancelled', $2, $3, $4, $5::jsonb)
+                    """,
+                    user_id,
+                    existing["id"],
+                    -prev_reward,
+                    available_bal,
+                    json.dumps(
+                        {
+                            "en": f"Cancelled booking {external_booking_ref} removed from pending balance",
+                            "es": f"Reserva cancelada {external_booking_ref} descontada del saldo pendiente",
+                        }
+                    ),
+                )
 
     return {
         "external_booking_ref": external_booking_ref,

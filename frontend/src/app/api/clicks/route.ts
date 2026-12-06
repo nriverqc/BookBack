@@ -8,10 +8,15 @@ export const runtime = "edge";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const authHeader = req.headers.get("authorization");
+    const forwardHeaders: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (authHeader) forwardHeaders["Authorization"] = authHeader;
 
     const proxied = await proxyToRender("/api/clicks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: forwardHeaders,
       body: JSON.stringify(body),
     });
 

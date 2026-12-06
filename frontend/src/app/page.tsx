@@ -138,15 +138,21 @@ export default function BookBackHomePage() {
     return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return {};
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }, []);
+
   const loadBootstrap = useCallback(
     async (identity?: { userId?: string; email?: string }) => {
       try {
-        const qs = new URLSearchParams();
-        if (identity?.userId) qs.set("userId", identity.userId);
-        else if (identity?.email) qs.set("email", identity.email);
-
-        const res = await fetch(`/api/bootstrap?${qs.toString()}`, {
+        const authHeaders = await getAuthHeaders();
+        const res = await fetch("/api/bootstrap", {
           cache: "no-store",
+          headers: authHeaders,
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -179,7 +185,7 @@ export default function BookBackHomePage() {
         // Preloaded catalog stays active if API is momentarily unreachable
       }
     },
-    []
+    [getAuthHeaders]
   );
 
   useEffect(() => {
@@ -249,9 +255,10 @@ export default function BookBackHomePage() {
           // Non-fatal if profile row is still propagating
         }
 
+        const authHeaders = await getAuthHeaders();
         await fetch("/api/profile", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders },
           body: JSON.stringify({
             id: user.id,
             email: user.email,
@@ -310,9 +317,10 @@ export default function BookBackHomePage() {
     marketingOptIn: boolean;
     termsAccepted: boolean;
   }) => {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch("/api/profile", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({
         id: userProfile?.id,
         ...payload,
@@ -358,9 +366,10 @@ export default function BookBackHomePage() {
     });
 
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch("/api/clicks", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({
           userId: userProfile?.id || null,
           otaCode: offerPayload.otaCode,
@@ -392,9 +401,10 @@ export default function BookBackHomePage() {
 
   const handleSimulateBooking = async () => {
     if (!userProfile) return;
-    await fetch("/api/reconcile", {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch("/api/reconcile", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({
         mode: "simulate_pending",
         userId: userProfile.id,
@@ -402,40 +412,51 @@ export default function BookBackHomePage() {
         grossCommissionUsd: 39,
       }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || err.error || "Simulation failed");
+    }
     await loadBootstrap({ userId: userProfile.id });
   };
 
   const handleConfirmCheckout = async () => {
     if (!userProfile) return;
-    await fetch("/api/reconcile", {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch("/api/reconcile", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({
         mode: "confirm_checkout",
         userId: userProfile.id,
       }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || err.error || "Confirmation failed");
+    }
     await loadBootstrap({ userId: userProfile.id });
   };
 
   const handleSyncTravelpayouts = async () => {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch("/api/reconcile", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({
         mode: "travelpayouts_sync",
         userId: userProfile?.id,
       }),
     });
     const data = await res.json();
-    return data.message || `Status ${data.apiStatus ?? res.status}`;
+    return data.message || data.detail || data.error || `Status ${data.apiStatus ?? res.status}`;
   };
 
   const handleRedeemGiftcard = async (productId: string, amountUsd: number) => {
     if (!userProfile) return;
+    const authHeaders = await getAuthHeaders();
     const res = await fetch("/api/redeem", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({
         userId: userProfile.id,
         productId,
@@ -446,7 +467,7 @@ export default function BookBackHomePage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || "Redemption error");
+      throw new Error(data.detail || data.error || "Redemption error");
     }
     await loadBootstrap({ userId: userProfile.id });
   };

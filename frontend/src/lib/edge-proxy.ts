@@ -32,7 +32,7 @@ export async function proxyToRender(
   if (!baseUrl) return null;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), init.timeoutMs ?? 2500);
+  const timeout = setTimeout(() => controller.abort(), init.timeoutMs ?? 9000);
   try {
     const resp = await fetch(`${baseUrl}${path}`, {
       ...init,

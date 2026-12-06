@@ -53,12 +53,12 @@ Si deseas re-verificar manualmente en el panel web:
    - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
    - **Instance Type:** `Free ($0/mes, 750h/mes)`
 4. En **Environment** → **Environment Variables**, pega:
-   - `DATABASE_URL` = `postgresql://postgres.hohbhqdaaolaijsfddzn:Nico1013107207*@aws-1-us-west-2.pooler.supabase.com:6543/postgres?pgbouncer=true`
-   - `DIRECT_URL` = `postgresql://postgres.hohbhqdaaolaijsfddzn:Nico1013107207*@aws-1-us-west-2.pooler.supabase.com:5432/postgres`
+   - `DATABASE_URL` = `postgresql://postgres.<project-ref>:<SUPABASE_DB_PASSWORD>@aws-1-us-west-2.pooler.supabase.com:6543/postgres?pgbouncer=true`
+   - `DIRECT_URL` = `postgresql://postgres.<project-ref>:<SUPABASE_DB_PASSWORD>@aws-1-us-west-2.pooler.supabase.com:5432/postgres`
    - `SUPABASE_URL` = `https://hohbhqdaaolaijsfddzn.supabase.co`
    - `SUPABASE_ANON_KEY` = *(tu anon key)*
    - `SUPABASE_SERVICE_ROLE_KEY` = *(tu service role key)*
-   - `TRAVELPAYOUTS_API_TOKEN` = `20edd46b41709d49ff6cef01f81d6d30`
+   - `TRAVELPAYOUTS_API_TOKEN` = `<TRAVELPAYOUTS_API_TOKEN>`
    - `TRAVELPAYOUTS_MARKER` = `740868`
    - `TRAVELPAYOUTS_TRS` = `540934`
    - `BITREFILL_API_TOKEN` = *(tu token de Bitrefill cuando actives producción)*
@@ -79,11 +79,11 @@ Si deseas re-verificar manualmente en el panel web:
    - **Build output directory:** `.vercel/output/static` (cuando uses `@cloudflare/next-on-pages`)
    - **Compatibility flag:** `nodejs_compat` en **Settings → Functions → Compatibility Flags** (necesario para Prisma / Postgres driver en Edge/Node compat).
 3. En **Settings → Environment variables** (Production y Preview), pega:
-   - `DATABASE_URL` = `postgresql://postgres.hohbhqdaaolaijsfddzn:Nico1013107207*@aws-1-us-west-2.pooler.supabase.com:6543/postgres?pgbouncer=true`
-   - `DIRECT_URL` = `postgresql://postgres.hohbhqdaaolaijsfddzn:Nico1013107207*@aws-1-us-west-2.pooler.supabase.com:5432/postgres`
+   - `DATABASE_URL` = `postgresql://postgres.<project-ref>:<SUPABASE_DB_PASSWORD>@aws-1-us-west-2.pooler.supabase.com:6543/postgres?pgbouncer=true`
+   - `DIRECT_URL` = `postgresql://postgres.<project-ref>:<SUPABASE_DB_PASSWORD>@aws-1-us-west-2.pooler.supabase.com:5432/postgres`
    - `NEXT_PUBLIC_SUPABASE_URL` = `https://hohbhqdaaolaijsfddzn.supabase.co`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = *(tu anon key)*
-   - `TRAVELPAYOUTS_API_TOKEN` = `20edd46b41709d49ff6cef01f81d6d30`
+   - `TRAVELPAYOUTS_API_TOKEN` = `<TRAVELPAYOUTS_API_TOKEN>`
    - `BITREFILL_API_TOKEN` = *(tu token de Bitrefill)*
    - `BITREFILL_ENV` = `sandbox`
    - `NEXT_PUBLIC_API_BASE_URL` = `https://tu-servicio.onrender.com`
