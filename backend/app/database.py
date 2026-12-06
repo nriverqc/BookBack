@@ -14,15 +14,25 @@ async def init_db_pool() -> Optional[asyncpg.Pool]:
 
     parsed = urlparse(raw_dsn)
     if not parsed.hostname or not parsed.username:
+        print(f"[DB] Invalid DSN format (missing host or username)")
         return None
+
+    db_user = unquote(parsed.username)
+    db_pass = unquote(parsed.password or "")
+    db_name = (parsed.path or "/postgres").lstrip("/") or "postgres"
+    dsn_source = "DIRECT_URL" if settings.direct_url.strip() else "DATABASE_URL"
+    print(
+        f"[DB] Connecting via {dsn_source} -> host={parsed.hostname} port={parsed.port or 5432} "
+        f"user={db_user} db={db_name} pass_len={len(db_pass)}"
+    )
 
     if _pool is None:
         _pool = await asyncpg.create_pool(
             host=parsed.hostname,
             port=parsed.port or 5432,
-            user=unquote(parsed.username),
-            password=unquote(parsed.password or ""),
-            database=(parsed.path or "/postgres").lstrip("/") or "postgres",
+            user=db_user,
+            password=db_pass,
+            database=db_name,
             min_size=1,
             max_size=5,
             ssl="require",
