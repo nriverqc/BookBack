@@ -62,7 +62,7 @@ export function BridgeModal({
           <div className="h-full bg-[#F59E0B] animate-pulse w-3/4 rounded-full" />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-1">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
           <button
             type="button"
             onClick={onCancel}
@@ -70,16 +70,28 @@ export function BridgeModal({
           >
             {dict.bridge.cancel}
           </button>
-          <a
-            href={redirectUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onCancel}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold transition-colors"
+          <button
+            type="button"
+            onClick={() => {
+              const w = 1120;
+              const h = 780;
+              const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+              const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+              const popup = window.open(
+                redirectUrl,
+                "bookback_klook_checkout",
+                `width=${w},height=${h},left=${left},top=${top},scrollbars=yes,resizable=yes`
+              );
+              if (!popup) {
+                window.open(redirectUrl, "_blank", "noopener,noreferrer");
+              }
+              onCancel();
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] text-sm font-bold transition-colors"
           >
             <span>{dict.bridge.redirectingNow}</span>
             <ExternalLink size={15} strokeWidth={1.75} />
-          </a>
+          </button>
         </div>
       </div>
     </div>

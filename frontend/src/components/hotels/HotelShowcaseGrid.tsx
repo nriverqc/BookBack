@@ -495,43 +495,42 @@ export function HotelShowcaseGrid({
                           </div>
 
                           <div>
-                            <div className="tabular-nums-mono font-bold text-[16px] sm:text-[17px] leading-tight text-[#0F172A]">
-                              {formatMoney(
-                                offer.nightlyUsd,
-                                currency,
-                                rates,
-                                locale
-                              )}
+                            <div className="font-display font-bold text-[15px] leading-tight text-[#0F172A]">
+                              {isSpanish
+                                ? "Tarifa en vivo en Klook"
+                                : isPortuguese
+                                ? "Tarifa ao vivo na Klook"
+                                : "Live rate on Klook"}
                             </div>
-                            <div className="text-[11px] text-[#475569]">
-                              {dict.showcase.perNight}
+                            <div className="text-[11px] text-[#475569] mt-0.5">
+                              {isSpanish
+                                ? `${nights} noche${nights > 1 ? "s" : ""} • ${searchParams.adults + searchParams.children} huésp.`
+                                : `${nights} night${nights > 1 ? "s" : ""} • ${searchParams.adults + searchParams.children} guests`}
                             </div>
                           </div>
 
-                          {/* Realistic Per-Night Gift Card Reward Box */}
-                          <div className="rounded-lg bg-[#FEF3C7] px-2.5 py-1.5 border border-[#F59E0B]/30 flex items-center justify-between gap-2">
+                          {/* Honest Real-Commission Gift Card Reward Box */}
+                          <div className="rounded-lg bg-[#FEF3C7] px-2.5 py-2 border border-[#F59E0B]/30 flex items-center justify-between gap-2">
                             <div>
-                              <div className="flex items-center gap-1 text-[#B45309] font-bold text-[11px] tabular-nums-mono">
+                              <div className="flex items-center gap-1 text-[#B45309] font-bold text-[11px]">
                                 <Gift
                                   size={12}
                                   strokeWidth={1.75}
                                   className="text-[#F59E0B] shrink-0"
                                 />
                                 <span>
-                                  +{" "}
-                                  {formatMoney(
-                                    offer.nightlyRewardUsd,
-                                    currency,
-                                    rates,
-                                    locale
-                                  )}
+                                  {isSpanish
+                                    ? "0.7% – 1.7% en Gift Card"
+                                    : "0.7% – 1.7% Gift Card back"}
                                 </span>
                               </div>
                               <div className="text-[10px] text-[#B45309] leading-tight mt-0.5">
-                                {giftcardLabel}
+                                {isSpanish
+                                  ? "Calculado sobre tu reserva real"
+                                  : "Based on verified checkout total"}
                               </div>
                             </div>
-                            <span className="px-2.5 py-1 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold shrink-0">
+                            <span className="px-2.5 py-1.5 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold shrink-0">
                               {bookCtaLabel}
                             </span>
                           </div>

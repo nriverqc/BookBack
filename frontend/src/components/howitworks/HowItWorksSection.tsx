@@ -16,19 +16,19 @@ const REWARD_EXAMPLES = [
     labelEs: "Estancia Económica",
     labelEn: "Budget Stay",
     stayUsd: "$100 USD",
-    rewardUsd: "~$1.57 USD",
+    rewardUsd: "$0.70 – $1.40 USD",
   },
   {
     labelEs: "Estancia Estándar",
     labelEn: "Standard Stay",
     stayUsd: "$250 USD",
-    rewardUsd: "~$5.25 USD",
+    rewardUsd: "$1.75 – $3.50 USD",
   },
   {
     labelEs: "Viaje Familiar / Grupo",
     labelEn: "Family / Group Stay",
     stayUsd: "$600 USD",
-    rewardUsd: "~$13.65 USD",
+    rewardUsd: "$4.20 – $8.40 USD",
   },
 ];
 

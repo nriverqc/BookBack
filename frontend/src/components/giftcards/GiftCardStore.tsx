@@ -72,6 +72,124 @@ const ORDERED_CATEGORIES = [
   "prepaid",
 ] as const;
 
+interface BrandTheme {
+  gradient: string;
+  accentText: string;
+  badge: string;
+  mark: React.ReactNode;
+}
+
+function getBrandTheme(productId: string, brandName: string): BrandTheme {
+  const id = productId.toLowerCase();
+  if (id.includes("airbnb")) {
+    return {
+      gradient: "from-[#FF385C] to-[#E31C5F]",
+      accentText: "text-white",
+      badge: "bg-white/20 text-white",
+      mark: (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 fill-white" aria-hidden="true">
+          <path d="M12 2.2c-1.5 0-2.7 1.1-3.9 3.4-.9 1.8-2.6 5.6-3.4 7.7-.8 2.1-.4 4.1 1 5.3 1.3 1.1 3.2 1.2 4.7.3.7-.4 1.2-.9 1.6-1.5.4.6.9 1.1 1.6 1.5 1.5.9 3.4.8 4.7-.3 1.4-1.2 1.8-3.2 1-5.3-.8-2.1-2.5-5.9-3.4-7.7C14.7 3.3 13.5 2.2 12 2.2Zm0 13.2c-.8-1-1.3-2.1-1.3-3.1 0-.9.6-1.6 1.3-1.6s1.3.7 1.3 1.6c0 1-.5 2.1-1.3 3.1Z" />
+        </svg>
+      ),
+    };
+  }
+  if (id.includes("hotels")) {
+    return {
+      gradient: "from-[#D32F2F] to-[#991B1B]",
+      accentText: "text-white",
+      badge: "bg-white/20 text-white",
+      mark: (
+        <span className="font-display font-extrabold text-lg tracking-tight text-white">
+          H.com
+        </span>
+      ),
+    };
+  }
+  if (id.includes("klook")) {
+    return {
+      gradient: "from-[#FF5B00] to-[#EA580C]",
+      accentText: "text-white",
+      badge: "bg-white/20 text-white",
+      mark: (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 fill-white" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fillOpacity="0.25" />
+          <path d="M9 7v10h2v-4.2l4.1 4.2H18l-4.8-4.9L17.7 7h-2.8L11 11.1V7H9Z" />
+        </svg>
+      ),
+    };
+  }
+  if (id.includes("uber")) {
+    return {
+      gradient: "from-[#111827] to-[#000000]",
+      accentText: "text-white",
+      badge: "bg-white/15 text-white",
+      mark: (
+        <span className="font-display font-bold text-lg tracking-tight text-white">
+          Uber
+        </span>
+      ),
+    };
+  }
+  if (id.includes("amazon")) {
+    return {
+      gradient: "from-[#232F3E] to-[#131921]",
+      accentText: "text-white",
+      badge: "bg-[#FF9900]/20 text-[#FF9900]",
+      mark: (
+        <span className="font-display font-extrabold text-base text-[#FF9900]">
+          amazon
+        </span>
+      ),
+    };
+  }
+  if (id.includes("spotify")) {
+    return {
+      gradient: "from-[#1DB954] to-[#15803D]",
+      accentText: "text-white",
+      badge: "bg-white/20 text-white",
+      mark: (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 fill-white" aria-hidden="true">
+          <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.6 14.4c-.2.3-.5.4-.8.2-2.2-1.3-5-1.6-8.3-.9-.3.1-.7-.1-.7-.4-.1-.3.1-.7.4-.7 3.6-.8 6.7-.4 9.2 1.1.3.1.4.5.2.7Zm1.2-2.7c-.2.3-.7.4-1 .2-2.5-1.5-6.3-2-9.3-1.1-.4.1-.8-.1-.9-.5-.1-.4.1-.8.5-.9 3.4-1 7.6-.5 10.5 1.3.3.2.4.7.2 1Zm.1-2.8c-3-1.8-8-2-10.9-1.1-.5.1-.9-.1-1.1-.6-.1-.5.1-.9.6-1.1 3.3-1 8.8-.8 12.3 1.3.4.2.5.8.3 1.2-.2.3-.8.5-1.2.3Z" />
+        </svg>
+      ),
+    };
+  }
+  if (id.includes("netflix")) {
+    return {
+      gradient: "from-[#18181B] to-[#09090B]",
+      accentText: "text-white",
+      badge: "bg-[#E50914]/20 text-[#EF4444]",
+      mark: (
+        <span className="font-display font-black text-xl text-[#E50914]">
+          N
+        </span>
+      ),
+    };
+  }
+  if (id.includes("visa")) {
+    return {
+      gradient: "from-[#1A1F71] to-[#0F172A]",
+      accentText: "text-white",
+      badge: "bg-[#F59E0B]/20 text-[#F59E0B]",
+      mark: (
+        <span className="font-display font-black italic text-lg tracking-wider text-white">
+          VISA
+        </span>
+      ),
+    };
+  }
+  return {
+    gradient: "from-[#0F172A] to-[#1E293B]",
+    accentText: "text-white",
+    badge: "bg-[#F59E0B]/20 text-[#F59E0B]",
+    mark: (
+      <span className="font-display font-bold text-base text-[#F59E0B]">
+        {brandName.slice(0, 2).toUpperCase()}
+      </span>
+    ),
+  };
+}
+
 export function GiftCardStore({
   dict,
   locale,
@@ -84,6 +202,7 @@ export function GiftCardStore({
   onRequireAuth,
 }: GiftCardStoreProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("hotels_travel");
+  const [selectedDenoms, setSelectedDenoms] = useState<Record<string, number>>({});
   const [confirmItem, setConfirmItem] = useState<{
     product: GiftcardProduct;
     amountUsd: number;
@@ -204,7 +323,11 @@ export function GiftCardStore({
             ? product.available_denominations
             : [10, 25, 50];
           const minDenom = denominations[0] ?? 10;
-          const canRedeemMin = availableUsd >= MIN_REDEEM_USD && availableUsd >= minDenom;
+          const activeDenom = selectedDenoms[product.id] ?? minDenom;
+          const canRedeemSelected =
+            availableUsd >= MIN_REDEEM_USD && availableUsd >= activeDenom;
+          const missingForSelected = Math.max(0, activeDenom - availableUsd);
+          const theme = getBrandTheme(product.id, product.brand_name);
           const instructions =
             product.instructions_i18n?.[shortLang] ||
             product.instructions_i18n?.en ||
@@ -213,80 +336,106 @@ export function GiftCardStore({
           return (
             <div
               key={product.id}
-              className="rounded-xl bg-white border border-[#E2E8F0] p-5 shadow-card flex flex-col justify-between gap-4"
+              className="rounded-2xl bg-white border border-[#E2E8F0] shadow-card hover:shadow-card-hover transition-all overflow-hidden flex flex-col justify-between"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11px] font-semibold">
-                    {dict.giftcards.categories[
-                      product.category_group as keyof typeof dict.giftcards.categories
-                    ] || product.category_group}
-                  </span>
-                  <span className="text-xs font-semibold text-[#475569]">
+              {/* Visual Branded Gift Card Face */}
+              <div
+                className={`bg-gradient-to-br ${theme.gradient} p-5 text-white relative overflow-hidden`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-12 h-12 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/20">
+                    {theme.mark}
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${theme.badge}`}
+                  >
                     {product.country_code} • {product.currency}
                   </span>
                 </div>
+                <div className="mt-5 flex items-end justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-white/75 font-semibold">
+                      {dict.giftcards.categories[
+                        product.category_group as keyof typeof dict.giftcards.categories
+                      ] || product.category_group}
+                    </div>
+                    <h3 className="font-display font-bold text-xl text-white leading-tight">
+                      {product.brand_name}
+                    </h3>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase text-white/75">
+                      {isSpanish ? "Valor" : "Value"}
+                    </div>
+                    <div className="tabular-nums-mono font-bold text-2xl text-white">
+                      ${activeDenom}
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-                <h3 className="font-display font-bold text-lg text-[#0F172A]">
-                  {product.brand_name}
-                </h3>
-
+              <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                 {instructions && (
                   <p className="text-xs text-[#475569] leading-relaxed">
                     {instructions}
                   </p>
                 )}
-              </div>
 
-              <div className="space-y-3">
-                <div className="flex flex-wrap gap-2">
-                  {denominations.map((val) => {
-                    const affordable =
-                      Boolean(userProfile) &&
-                      availableUsd >= MIN_REDEEM_USD &&
-                      availableUsd >= val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        disabled={!affordable}
-                        onClick={() =>
-                          userProfile
-                            ? setConfirmItem({ product, amountUsd: val })
-                            : onRequireAuth()
-                        }
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums-mono border transition-colors ${
-                          affordable
-                            ? "bg-[#FEF3C7] border-[#F59E0B] text-[#0F172A] hover:bg-[#F59E0B]"
-                            : "bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] opacity-60 cursor-not-allowed"
-                        }`}
-                      >
-                        ${val} USD
-                      </button>
-                    );
-                  })}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-2">
+                    {denominations.map((val) => {
+                      const isSelected = activeDenom === val;
+                      const affordable =
+                        Boolean(userProfile) &&
+                        availableUsd >= MIN_REDEEM_USD &&
+                        availableUsd >= val;
+                      return (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() =>
+                            setSelectedDenoms((prev) => ({
+                              ...prev,
+                              [product.id]: val,
+                            }))
+                          }
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums-mono border transition-all ${
+                            isSelected
+                              ? "bg-[#0F172A] border-[#0F172A] text-white shadow-sm"
+                              : affordable
+                              ? "bg-[#FEF3C7] border-[#F59E0B] text-[#0F172A] hover:bg-[#F59E0B]"
+                              : "bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:border-[#CBD5E1]"
+                          }`}
+                        >
+                          ${val} USD
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={Boolean(userProfile) && !canRedeemSelected}
+                    onClick={() =>
+                      userProfile
+                        ? setConfirmItem({ product, amountUsd: activeDenom })
+                        : onRequireAuth()
+                    }
+                    className={`w-full py-2.5 rounded-lg text-xs font-bold transition-colors ${
+                      !userProfile || canRedeemSelected
+                        ? "bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A]"
+                        : "bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] cursor-not-allowed"
+                    }`}
+                  >
+                    {!userProfile
+                      ? dict.nav.signIn
+                      : canRedeemSelected
+                      ? `${dict.giftcards.redeemBtn} ($${activeDenom} USD)`
+                      : isSpanish
+                      ? `Te faltan $${missingForSelected.toFixed(2)} USD`
+                      : `Need $${missingForSelected.toFixed(2)} USD more`}
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  disabled={Boolean(userProfile) && !canRedeemMin}
-                  onClick={() =>
-                    userProfile
-                      ? setConfirmItem({ product, amountUsd: minDenom })
-                      : onRequireAuth()
-                  }
-                  className={`w-full py-2.5 rounded-lg text-xs font-bold transition-colors ${
-                    !userProfile || canRedeemMin
-                      ? "bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A]"
-                      : "bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] cursor-not-allowed"
-                  }`}
-                >
-                  {!userProfile
-                    ? dict.nav.signIn
-                    : canRedeemMin
-                    ? `${dict.giftcards.redeemBtn} ($${minDenom} USD)`
-                    : dict.giftcards.lockedBtn}
-                </button>
               </div>
             </div>
           );

@@ -39,11 +39,11 @@ export interface SeedGiftcard {
 export const INITIAL_HOTELS: SeedHotel[] = [
   {
     id: "11111111-1111-4111-8111-111111111101",
-    name: "The Ludlow Hotel",
+    name: "Hotel Edison Times Square",
     city: "New York",
     country_code: "US",
-    stars: 5,
-    rating: 9.2,
+    stars: 4,
+    rating: 8.8,
     reviews_count: 1284,
     base_nightly_usd: 185,
     image_url:
@@ -52,11 +52,11 @@ export const INITIAL_HOTELS: SeedHotel[] = [
   },
   {
     id: "11111111-1111-4111-8111-111111111102",
-    name: "Casa Muralla Boutique Cartagena",
+    name: "Sofitel Legend Santa Clara Cartagena",
     city: "Cartagena",
     country_code: "CO",
     stars: 5,
-    rating: 9.2,
+    rating: 9.4,
     reviews_count: 842,
     base_nightly_usd: 138,
     image_url:
@@ -65,11 +65,11 @@ export const INITIAL_HOTELS: SeedHotel[] = [
   },
   {
     id: "11111111-1111-4111-8111-111111111103",
-    name: "Shinjuku Skyline Sanctuary",
+    name: "Shinjuku Prince Hotel",
     city: "Tokyo",
     country_code: "JP",
-    stars: 5,
-    rating: 9.3,
+    stars: 4,
+    rating: 8.9,
     reviews_count: 1540,
     base_nightly_usd: 162,
     image_url:
@@ -78,11 +78,11 @@ export const INITIAL_HOTELS: SeedHotel[] = [
   },
   {
     id: "11111111-1111-4111-8111-111111111104",
-    name: "Bund Riverfront Grand Hotel",
+    name: "Fairmont Peace Hotel on the Bund",
     city: "Shanghai",
     country_code: "CN",
     stars: 5,
-    rating: 9.0,
+    rating: 9.2,
     reviews_count: 965,
     base_nightly_usd: 128,
     image_url:
@@ -91,7 +91,7 @@ export const INITIAL_HOTELS: SeedHotel[] = [
   },
   {
     id: "11111111-1111-4111-8111-111111111105",
-    name: "Kensington Heritage Residence",
+    name: "Park Plaza Westminster Bridge London",
     city: "London",
     country_code: "GB",
     stars: 4,
@@ -104,11 +104,11 @@ export const INITIAL_HOTELS: SeedHotel[] = [
   },
   {
     id: "11111111-1111-4111-8111-111111111106",
-    name: "Copacabana Atlantic Palace",
+    name: "Fairmont Rio de Janeiro Copacabana",
     city: "Rio de Janeiro",
     country_code: "BR",
     stars: 5,
-    rating: 8.8,
+    rating: 9.1,
     reviews_count: 1120,
     base_nightly_usd: 118,
     image_url:
@@ -117,11 +117,11 @@ export const INITIAL_HOTELS: SeedHotel[] = [
   },
   {
     id: "11111111-1111-4111-8111-111111111107",
-    name: "Brickell Bay Executive Hotel",
+    name: "EAST Miami",
     city: "Miami",
     country_code: "US",
-    stars: 4,
-    rating: 8.7,
+    stars: 5,
+    rating: 9.0,
     reviews_count: 634,
     base_nightly_usd: 142,
     image_url:
@@ -130,11 +130,11 @@ export const INITIAL_HOTELS: SeedHotel[] = [
   },
   {
     id: "11111111-1111-4111-8111-111111111108",
-    name: "Parque 93 Business & Travel Suites",
-    city: "Bogotá",
+    name: "Grand Hyatt Bogota",
+    city: "Bogota",
     country_code: "CO",
-    stars: 4,
-    rating: 8.6,
+    stars: 5,
+    rating: 9.1,
     reviews_count: 519,
     base_nightly_usd: 85,
     image_url:
@@ -203,7 +203,7 @@ export const INITIAL_OTAS: SeedOta[] = [
     name: "Klook",
     deeplink_template:
       "https://tp.media/r?campaign_id=137&marker=740868&p=4110&sub_id=BookBack&trs=540934&u=https%3A%2F%2Fwww.klook.com%2Fhotels%2Fsearchlist%2F",
-    base_commission_rate: 0.04,
+    base_commission_rate: 0.025,
     is_active: true,
   },
   {
