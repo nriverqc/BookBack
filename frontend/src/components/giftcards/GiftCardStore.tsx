@@ -96,6 +96,14 @@ export function GiftCardStore({
   const missingUsd = Math.max(0, MIN_REDEEM_USD - availableUsd);
   const progressPct = Math.min(100, Math.round((availableUsd / MIN_REDEEM_USD) * 100));
   const shortLang = locale.slice(0, 2);
+  const isSpanish = locale.startsWith("es");
+
+  const statusLabel = (status: string) => {
+    if (status === "delivered") return isSpanish ? "Entregada" : "Delivered";
+    if (status === "processing") return isSpanish ? "Procesando" : "Processing";
+    if (status === "failed") return isSpanish ? "Fallida" : "Failed";
+    return status;
+  };
 
   const categoryIcons: Record<string, React.ReactNode> = {
     hotels_travel: <Plane size={16} strokeWidth={1.75} />,
@@ -305,8 +313,16 @@ export function GiftCardStore({
                       <span className="font-display font-bold text-sm text-[#0F172A]">
                         {ord.brand_name} — ${ord.face_value_usd.toFixed(2)} USD
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-semibold">
-                        {ord.status}
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          ord.status === "failed"
+                            ? "bg-[#FEE2E2] text-[#DC2626]"
+                            : ord.status === "processing"
+                            ? "bg-[#FEF3C7] text-[#B45309]"
+                            : "bg-[#DCFCE7] text-[#15803D]"
+                        }`}
+                      >
+                        {statusLabel(ord.status)}
                       </span>
                     </div>
                     {instr && (

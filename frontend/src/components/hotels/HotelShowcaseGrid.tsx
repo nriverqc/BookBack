@@ -135,34 +135,65 @@ export function HotelShowcaseGrid({
   }, [hotels, selectedCountry, searchParams.destination, sortBy]);
 
   const isSpanish = locale.startsWith("es");
+  const isPortuguese = locale.startsWith("pt");
+  const isChinese = locale.startsWith("zh");
+  const isJapanese = locale.startsWith("ja");
+
   const sortLabels: Record<SortOption, string> = isSpanish
     ? { price: "Menor Tarifa", reward: "Recomendados", rating: "Mejor Calificación" }
+    : isPortuguese
+    ? { price: "Menor Preço", reward: "Recomendados", rating: "Melhor Avaliação" }
+    : isChinese
+    ? { price: "最低价格", reward: "推荐排序", rating: "最高评分" }
+    : isJapanese
+    ? { price: "最安値", reward: "おすすめ", rating: "高評価" }
     : { price: "Lowest Price", reward: "Recommended", rating: "Top Rated" };
 
   const giftcardLabel = isSpanish
-    ? "tarjeta de regalo"
-    : locale.startsWith("pt")
-    ? "cartão presente"
-    : locale.startsWith("zh")
+    ? "en Gift Card estimada"
+    : isPortuguese
+    ? "em cartão presente"
+    : isChinese
     ? "礼品卡返还"
-    : locale.startsWith("ja")
+    : isJapanese
     ? "ギフトカード"
-    : "gift card";
+    : "est. Gift Card";
 
   const bestPriceLabel = isSpanish
-    ? "Mejor precio"
-    : locale.startsWith("pt")
-    ? "Melhor preço"
-    : "Best price";
+    ? "Partner oficial"
+    : isPortuguese
+    ? "Parceiro oficial"
+    : isChinese
+    ? "官方合作"
+    : isJapanese
+    ? "公式パートナー"
+    : "Official partner";
 
   const reviewsWord = isSpanish
     ? "opiniones"
-    : locale.startsWith("pt")
+    : isPortuguese
     ? "avaliações"
+    : isChinese
+    ? "条评价"
+    : isJapanese
+    ? "件のクチコミ"
     : "reviews";
+
+  const bookCtaLabel = isSpanish
+    ? "Reservar en Klook →"
+    : isPortuguese
+    ? "Reservar na Klook →"
+    : isChinese
+    ? "前往 Klook 预订 →"
+    : isJapanese
+    ? "Klookで予約する →"
+    : "Book on Klook →";
 
   const ratingBadgeText = (rating: number) => {
     if (isSpanish) return rating >= 9.0 ? "Excepcional" : "Muy bueno";
+    if (isPortuguese) return rating >= 9.0 ? "Excepcional" : "Muito bom";
+    if (isChinese) return rating >= 9.0 ? "极好" : "很好";
+    if (isJapanese) return rating >= 9.0 ? "最高" : "とても良い";
     return rating >= 9.0 ? "Exceptional" : "Very good";
   };
 
@@ -201,6 +232,28 @@ export function HotelShowcaseGrid({
                 {sortLabels[opt]}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Clear 3-step user action guide */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 text-[#0F172A]">
+            <span className="font-bold text-[#B45309] mr-1.5">1.</span>
+            {isSpanish
+              ? "Elige destino, fechas y huéspedes arriba."
+              : "Pick your destination, dates, and guests above."}
+          </div>
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 text-[#0F172A]">
+            <span className="font-bold text-[#B45309] mr-1.5">2.</span>
+            {isSpanish
+              ? "Haz clic en el hotel para reservar y pagar directo en Klook."
+              : "Click any hotel offer to book and pay directly on Klook."}
+          </div>
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 text-[#0F172A]">
+            <span className="font-bold text-[#B45309] mr-1.5">3.</span>
+            {isSpanish
+              ? "Tras tu estadía, canjea tu saldo por Gift Cards desde $10 USD."
+              : "After check-out, redeem your USD credits for Gift Cards from $10."}
           </div>
         </div>
 
@@ -456,26 +509,31 @@ export function HotelShowcaseGrid({
                           </div>
 
                           {/* Realistic Per-Night Gift Card Reward Box */}
-                          <div className="rounded-lg bg-[#FEF3C7] px-2 py-1.5 border border-[#F59E0B]/30">
-                            <div className="flex items-center gap-1 text-[#B45309] font-bold text-[11px] tabular-nums-mono">
-                              <Gift
-                                size={12}
-                                strokeWidth={1.75}
-                                className="text-[#F59E0B] shrink-0"
-                              />
-                              <span>
-                                +{" "}
-                                {formatMoney(
-                                  offer.nightlyRewardUsd,
-                                  currency,
-                                  rates,
-                                  locale
-                                )}
-                              </span>
+                          <div className="rounded-lg bg-[#FEF3C7] px-2.5 py-1.5 border border-[#F59E0B]/30 flex items-center justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-1 text-[#B45309] font-bold text-[11px] tabular-nums-mono">
+                                <Gift
+                                  size={12}
+                                  strokeWidth={1.75}
+                                  className="text-[#F59E0B] shrink-0"
+                                />
+                                <span>
+                                  +{" "}
+                                  {formatMoney(
+                                    offer.nightlyRewardUsd,
+                                    currency,
+                                    rates,
+                                    locale
+                                  )}
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-[#B45309] leading-tight mt-0.5">
+                                {giftcardLabel}
+                              </div>
                             </div>
-                            <div className="text-[10px] text-[#B45309] leading-tight mt-0.5">
-                              {giftcardLabel}
-                            </div>
+                            <span className="px-2.5 py-1 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold shrink-0">
+                              {bookCtaLabel}
+                            </span>
                           </div>
                         </button>
                       );

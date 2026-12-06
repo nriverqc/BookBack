@@ -23,7 +23,8 @@ export function buildOfficialKlookDeeplink(params: KlookDeeplinkParams): string 
 
   const hotelQuery = `${params.hotelName} ${params.city}`.trim();
   const klookTargetQuery = new URLSearchParams({
-    keyword: hotelQuery,
+    query: hotelQuery,
+    type: "hotel",
     check_in: params.checkIn,
     check_out: params.checkOut,
     room_num: String(safeRooms),
@@ -31,7 +32,7 @@ export function buildOfficialKlookDeeplink(params: KlookDeeplinkParams): string 
     child_num: String(safeChildren),
   });
 
-  const targetKlookUrl = `https://www.klook.com/hotels/searchlist/?${klookTargetQuery.toString()}`;
+  const targetKlookUrl = `https://www.klook.com/search/result/?${klookTargetQuery.toString()}`;
 
   return (
     "https://tp.media/r?campaign_id=137&marker=740868&p=4110" +

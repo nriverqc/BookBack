@@ -392,39 +392,67 @@ async def unified_profile(
     ip_hash = hashlib.sha256(forwarded.split(",")[0].strip().encode("utf-8")).hexdigest()
 
     async with pool.acquire() as conn:
-        row = await conn.fetchrow(
-            """
-            INSERT INTO profiles (
-                id, email, full_name, country_code, preferred_locale, preferred_currency,
-                terms_accepted_at, terms_version, registration_ip_hash,
-                marketing_opt_in, marketing_opt_in_at
-            ) VALUES (
-                $1::uuid,
-                LOWER($2), $3, UPPER($4), $5, UPPER($6),
-                NOW(), $7, $8, $9, CASE WHEN $9 THEN NOW() ELSE NULL END
-            )
-            ON CONFLICT (id) DO UPDATE SET
-                full_name = EXCLUDED.full_name,
-                country_code = EXCLUDED.country_code,
-                preferred_locale = EXCLUDED.preferred_locale,
-                preferred_currency = EXCLUDED.preferred_currency,
-                marketing_opt_in = EXCLUDED.marketing_opt_in,
-                marketing_opt_in_at = CASE
-                    WHEN EXCLUDED.marketing_opt_in AND profiles.marketing_opt_in = FALSE THEN NOW()
-                    ELSE profiles.marketing_opt_in_at
-                END
-            RETURNING *
-            """,
+        existing_by_id = await conn.fetchrow(
+            "SELECT id FROM profiles WHERE id = $1::uuid",
             current_user.id,
-            current_user.email,
-            payload.fullName.strip()[:150],
-            payload.countryCode[:2],
-            payload.preferredLocale,
-            payload.preferredCurrency[:3],
-            payload.termsVersion,
-            ip_hash,
-            payload.marketingOptIn,
         )
+        if existing_by_id:
+            row = await conn.fetchrow(
+                """
+                UPDATE profiles SET
+                    full_name = $2,
+                    country_code = UPPER($3),
+                    preferred_locale = $4,
+                    preferred_currency = UPPER($5),
+                    marketing_opt_in = $6,
+                    marketing_opt_in_at = CASE
+                        WHEN $6 AND profiles.marketing_opt_in = FALSE THEN NOW()
+                        ELSE profiles.marketing_opt_in_at
+                    END
+                WHERE id = $1::uuid
+                RETURNING *
+                """,
+                current_user.id,
+                payload.fullName.strip()[:150],
+                payload.countryCode[:2],
+                payload.preferredLocale,
+                payload.preferredCurrency[:3],
+                payload.marketingOptIn,
+            )
+        else:
+            row = await conn.fetchrow(
+                """
+                INSERT INTO profiles (
+                    id, email, full_name, country_code, preferred_locale, preferred_currency,
+                    terms_accepted_at, terms_version, registration_ip_hash,
+                    marketing_opt_in, marketing_opt_in_at
+                ) VALUES (
+                    $1::uuid,
+                    LOWER($2), $3, UPPER($4), $5, UPPER($6),
+                    NOW(), $7, $8, $9, CASE WHEN $9 THEN NOW() ELSE NULL END
+                )
+                ON CONFLICT (email) DO UPDATE SET
+                    full_name = EXCLUDED.full_name,
+                    country_code = EXCLUDED.country_code,
+                    preferred_locale = EXCLUDED.preferred_locale,
+                    preferred_currency = EXCLUDED.preferred_currency,
+                    marketing_opt_in = EXCLUDED.marketing_opt_in,
+                    marketing_opt_in_at = CASE
+                        WHEN EXCLUDED.marketing_opt_in AND profiles.marketing_opt_in = FALSE THEN NOW()
+                        ELSE profiles.marketing_opt_in_at
+                    END
+                RETURNING *
+                """,
+                current_user.id,
+                current_user.email,
+                payload.fullName.strip()[:150],
+                payload.countryCode[:2],
+                payload.preferredLocale,
+                payload.preferredCurrency[:3],
+                payload.termsVersion,
+                ip_hash,
+                payload.marketingOptIn,
+            )
 
     return {
         "profile": {

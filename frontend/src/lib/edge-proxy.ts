@@ -47,6 +47,20 @@ export async function proxyToRender(
   }
 }
 
+export async function parseJsonSafe(
+  resp: Response
+): Promise<Record<string, unknown>> {
+  const text = await resp.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return {
+      error: text.slice(0, 200) || `Upstream error (${resp.status})`,
+    };
+  }
+}
+
 export const FALLBACK_HOTELS = INITIAL_HOTELS;
 export const FALLBACK_OTAS = INITIAL_OTAS;
 export const FALLBACK_GIFTCARDS = INITIAL_GIFTCARDS;

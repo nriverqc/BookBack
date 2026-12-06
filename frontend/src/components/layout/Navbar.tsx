@@ -204,9 +204,17 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenProfileModal}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] text-[13px] font-bold transition-colors"
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] font-bold transition-colors ${
+              userProfile
+                ? "bg-[#1E293B] hover:bg-slate-800 border border-slate-600 text-white"
+                : "bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A]"
+            }`}
           >
-            <User size={16} strokeWidth={1.75} />
+            <User
+              size={16}
+              strokeWidth={1.75}
+              className={userProfile ? "text-[#F59E0B]" : "text-[#0F172A]"}
+            />
             <span className="max-w-[100px] truncate">
               {userProfile ? userProfile.full_name.split(" ")[0] : dict.nav.signIn}
             </span>

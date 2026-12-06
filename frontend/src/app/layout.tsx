@@ -21,7 +21,8 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
 });
 
-const SITE_URL = "https://bookback.nr525859.workers.dev";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://bookback.nr525859.workers.dev";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

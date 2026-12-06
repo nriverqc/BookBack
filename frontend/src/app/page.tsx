@@ -68,6 +68,16 @@ function getDefaultDates() {
   return { checkIn, checkOut };
 }
 
+async function readJsonSafe(res: Response): Promise<Record<string, unknown>> {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return { error: text.slice(0, 200) || `HTTP ${res.status}` };
+  }
+}
+
 export default function BookBackHomePage() {
   const defaultDates = getDefaultDates();
 
@@ -234,7 +244,8 @@ export default function BookBackHomePage() {
           terms_version: "v1.0",
         }));
 
-        // Sync directly with Supabase RLS table (and backend API if available)
+        // Sync directly with Supabase RLS table (and backend API only if needed)
+        let hasExistingProfile = false;
         try {
           const { data: dbProfile } = await supabase
             .from("profiles")
@@ -245,6 +256,7 @@ export default function BookBackHomePage() {
             .maybeSingle();
 
           if (dbProfile) {
+            hasExistingProfile = true;
             setUserProfile({
               ...dbProfile,
               preferred_locale: (dbProfile.preferred_locale as LocaleCode) || "es-CO",
@@ -257,21 +269,26 @@ export default function BookBackHomePage() {
           // Non-fatal if profile row is still propagating
         }
 
-        const authHeaders = await getAuthHeaders();
-        await fetch("/api/profile", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...authHeaders },
-          body: JSON.stringify({
-            id: user.id,
-            email: user.email,
-            fullName,
-            countryCode: "CO",
-            preferredLocale: savedLocale || "es-CO",
-            preferredCurrency: savedCurrency || "USD",
-            termsAccepted: true,
-            marketingOptIn: pendingMarketing,
-          }),
-        }).catch(() => {});
+        if (!hasExistingProfile || pendingMarketing) {
+          const authHeaders = await getAuthHeaders();
+          await fetch("/api/profile", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders },
+            body: JSON.stringify({
+              id: user.id,
+              email: user.email,
+              fullName,
+              countryCode: "CO",
+              preferredLocale: savedLocale || "es-CO",
+              preferredCurrency: savedCurrency || "USD",
+              termsAccepted: true,
+              marketingOptIn: pendingMarketing,
+            }),
+          }).catch(() => {});
+          if (pendingMarketing) {
+            window.localStorage.removeItem("bookback_pending_marketing_opt_in");
+          }
+        }
 
         window.localStorage.setItem("bookback_user_id", user.id);
         window.localStorage.setItem("bookback_user_email", user.email);
@@ -328,14 +345,17 @@ export default function BookBackHomePage() {
         ...payload,
       }),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || "Unable to save profile");
+    const data = await readJsonSafe(res);
+    if (!res.ok || !data.profile) {
+      throw new Error(
+        String(data.detail || data.error || "Unable to save profile")
+      );
     }
-    window.localStorage.setItem("bookback_user_id", data.profile.id);
-    window.localStorage.setItem("bookback_user_email", data.profile.email);
-    setUserProfile(data.profile);
-    await loadBootstrap({ userId: data.profile.id });
+    const savedProfile = data.profile as UserProfileState;
+    window.localStorage.setItem("bookback_user_id", savedProfile.id);
+    window.localStorage.setItem("bookback_user_email", savedProfile.email);
+    setUserProfile(savedProfile);
+    await loadBootstrap({ userId: savedProfile.id });
   };
 
   const handleSignOut = async () => {
@@ -491,9 +511,9 @@ export default function BookBackHomePage() {
         userLocale: locale,
       }),
     });
-    const data = await res.json();
+    const data = await readJsonSafe(res);
     if (!res.ok) {
-      throw new Error(data.detail || data.error || "Redemption error");
+      throw new Error(String(data.detail || data.error || "Redemption error"));
     }
     await loadBootstrap({ userId: userProfile.id });
   };
@@ -685,7 +705,7 @@ export default function BookBackHomePage() {
                   onClick={() => setLegalModal(null)}
                   className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
                 >
-                  OK
+                  {locale.startsWith("es") ? "Entendido" : "Close"}
                 </button>
               </div>
             </div>

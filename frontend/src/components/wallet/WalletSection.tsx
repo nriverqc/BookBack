@@ -148,11 +148,11 @@ export function WalletSection({
             <button
               type="button"
               onClick={() => setShowPopover((v) => !v)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] text-xs font-medium transition-colors"
               aria-label={dict.wallet.popoverTitle}
             >
               <Info size={16} strokeWidth={1.75} className="text-[#0F172A]" />
-              <span>(i)</span>
+              <span>{isSpanish ? "¿Cómo se libera?" : "How it works"}</span>
             </button>
           </div>
 
@@ -316,7 +316,7 @@ export function WalletSection({
                       ${row.amount_usd.toFixed(2)} USD
                     </div>
                     <div className="text-xs text-[#475569]">
-                      Bal: ${row.balance_after_usd.toFixed(2)}
+                      {isSpanish ? "Saldo:" : "Balance:"} ${row.balance_after_usd.toFixed(2)}
                     </div>
                   </div>
                 </div>

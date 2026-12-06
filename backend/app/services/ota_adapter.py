@@ -57,7 +57,8 @@ def build_klook_official_deeplink(
     hotel_query = f"{hotel_name} {city}".strip()
     target_query = urlencode(
         {
-            "keyword": hotel_query,
+            "query": hotel_query,
+            "type": "hotel",
             "check_in": check_in.isoformat(),
             "check_out": check_out.isoformat(),
             "room_num": safe_rooms,
@@ -65,7 +66,7 @@ def build_klook_official_deeplink(
             "child_num": safe_children,
         }
     )
-    target_url = f"https://www.klook.com/hotels/searchlist/?{target_query}"
+    target_url = f"https://www.klook.com/search/result/?{target_query}"
     return (
         f"https://tp.media/r?"
         f"campaign_id={settings.travelpayouts_klook_campaign_id}"

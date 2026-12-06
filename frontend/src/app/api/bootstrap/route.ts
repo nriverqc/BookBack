@@ -4,6 +4,7 @@ import {
   FALLBACK_HOTELS,
   FALLBACK_OTAS,
   fetchEdgeFrankfurterRates,
+  parseJsonSafe,
   proxyToRender,
 } from "@/lib/edge-proxy";
 import { DEFAULT_EXCHANGE_RATES } from "@/lib/finance";
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     );
 
     if (proxied && proxied.ok) {
-      const data = await proxied.json();
+      const data = await parseJsonSafe(proxied);
       return NextResponse.json({
         ...data,
         hotels:

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FALLBACK_OTAS, proxyToRender } from "@/lib/edge-proxy";
+import { FALLBACK_OTAS, parseJsonSafe, proxyToRender } from "@/lib/edge-proxy";
 import { estimateUserRewardUsd } from "@/lib/finance";
 import { buildComparativeOtaUrl, buildOfficialKlookDeeplink } from "@/lib/klook";
 
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (proxied && proxied.ok) {
-      return NextResponse.json(await proxied.json());
+      return NextResponse.json(await parseJsonSafe(proxied));
     }
 
     const {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { proxyToRender } from "@/lib/edge-proxy";
+import { parseJsonSafe, proxyToRender } from "@/lib/edge-proxy";
 
 export const runtime = "edge";
 
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (proxied) {
-      const payload = await proxied.json();
+      const payload = await parseJsonSafe(proxied);
       return NextResponse.json(payload, { status: proxied.status });
     }
 
